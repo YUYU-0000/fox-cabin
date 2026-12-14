@@ -1,4 +1,4 @@
-// 渲染进程桥接接口。
+// 画面这边能叫主程序做的几件事
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('desk', {

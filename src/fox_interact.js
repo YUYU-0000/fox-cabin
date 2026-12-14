@@ -1,4 +1,4 @@
-// 狐狸饮食互动。
+// 小狐狸吃东西
 (() => {
   const { rnd, clamp } = Nest;
   const { X_MIN, X_MAX, Y_BACK, Y_FRONT } = Nest.Fox.AREA;
@@ -42,7 +42,7 @@
         && Math.abs(m.x + 2.5 - this.x) < dx && Math.abs(m.bottom() - this.y) < dy;
     }
 
-    // 短距离小垫步靠近。
+    // 小步小步凑过去
     approach(tx, ty, then) {
       const go = () => {
         const x = clamp(tx, X_MIN, X_MAX);
@@ -58,7 +58,7 @@
       go();
     }
 
-    // 捧曲奇吃三口。
+    // 捧着曲奇吃三口
     chewCookie() {
       const bite = (n = 3) => Nest.fx.crumb(this.x + 6.0 * this.face, this.y - 6.0, this.floor, n, 'crumb', 240, 0.48);
       return [
@@ -171,7 +171,7 @@
       });
     }
 
-    // 外部投喂与放置响应。
+    // 有人喂它、放东西给它
     cookieDropped(c) {
       if (!this.free() || this.full() || !this.notice('cookieNotice', 0.40, [18, 28], [8, 12])) return;
       Nest.after(rnd(0.35, 0.80), () => {
@@ -254,7 +254,7 @@
   Nest.Fox.part(Eat);
 })();
 
-// 室内摆件互动。
+// 跟屋里的东西玩
 (() => {
   const { clamp } = Nest;
   const SPOT = Nest.room.SPOT;
@@ -314,7 +314,7 @@
       }
     }
 
-    // 拆礼盒。
+    // 拆礼物
     watchOpenGift(boxIdx, box, kind) {
       this.face = box.x + box.w / 2 >= this.x ? 1 : -1;
       this.watchingGiftBox = boxIdx;
@@ -399,7 +399,7 @@
       }
     }
 
-    // 跳上树桩再跃上窗台。
+    // 先跳上树桩，再跳上窗台
     perchWindow() {
       if (Nest.room.curt !== 'open') return this.peek();
       this.goTo(41, 72, this.guard(() => {
@@ -426,7 +426,7 @@
       }));
     }
 
-    // 去树洞换围巾。
+    // 去树洞里换条围巾
     swapScarf() {
       this.goTo(SPOT.stumpEntry.x, SPOT.stumpEntry.y, this.guard(() => {
         this.jumpTo(SPOT.bed.x, SPOT.bed.y, { dur: 0.40, h: 6.5 }, this.guard(() => {
@@ -463,7 +463,7 @@
       }
     }
 
-    // 追扑并拍散松针。
+    // 扑松针，拍散它
     chaseNeedle() {
       const n = Nest.ambient.chaseTarget();
       this.goTo(clamp(n.x - 8, 76, 102), 72, this.guard(() => {
@@ -485,7 +485,7 @@
   Nest.Fox.part(Play);
 })();
 
-// 笔记本与相机互动。
+// 玩笔记本和相机
 (() => {
   const { clamp } = Nest;
 
@@ -500,7 +500,7 @@
       this.usingCamera = null;
     }
 
-    // 翻开笔记本写字。
+    // 翻开笔记本写字
     writeNotebook() {
       const B = Nest.book;
       if (!B || !B.ready()) return this.idle();
@@ -555,7 +555,7 @@
       this.gone();
     }
 
-    // 凑近相机按快门。
+    // 凑过去按快门
     playCamera() {
       const C = Nest.camera;
       if (!C || !C.ready()) return this.idle();
@@ -581,7 +581,7 @@
       });
     }
 
-    // 响应手动拍照。
+    // 你点相机拍照的时候
     cameraSnapped(it, by) {
       if (by !== 'user' || !this.free() || !this.notice('camSnapNotice', 0.40, [12, 18], [6, 10])) return;
       this.interrupt();

@@ -1,4 +1,4 @@
-// 纯 PNG 贴图资源加载器。
+// 把图片都读进来
 window.Nest = {};
 
 (() => {
@@ -95,7 +95,7 @@ window.Nest = {};
     return new Promise((ok, bad) => {
       const im = new Image();
       im.onload = () => { img[name] = im; ok(); };
-      im.onerror = () => bad(new Error(`缺图 ${name}.png`));
+      im.onerror = () => bad(new Error(`有张图找不到了，${name}.png，重装一下试试`));
       im.src = `assets/${name}.png`;
     });
   }
@@ -109,7 +109,7 @@ window.Nest = {};
   });
 })();
 
-// 基础工具与定时器模块。
+// 到处要用的小工具和计时
 (() => {
   Nest.rnd = (a, b) => a + Math.random() * (b - a);
   Nest.clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -117,7 +117,7 @@ window.Nest = {};
   Nest.easeOut = (p) => { const x = Nest.clamp(p, 0, 1); return 1 - (1 - x) * (1 - x) * (1 - x); };
   Nest.easeIO = (p) => { const x = Nest.clamp(p, 0, 1); return x * x * (3 - 2 * x); };
 
-  // 原型混入。
+  // 把一组本事加到别的东西上
   Nest.mixin = (Target, Source, skip = []) => {
     for (const k of Object.getOwnPropertyNames(Source.prototype)) {
       if (k !== 'constructor' && !skip.includes(k)) {
@@ -126,18 +126,18 @@ window.Nest = {};
     }
   };
 
-  // 本地存档。
+  // 存在电脑上，下次打开还在
   Nest.store = (key) => ({
     load() { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
     save(v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} },
   });
 
-  // 事件总线。
+  // 各个东西之间传话
   const listeners = {};
   Nest.on = (name, fn) => { (listeners[name] ||= []).push(fn); };
   Nest.emit = (name, ...a) => { for (const fn of listeners[name] || []) fn(...a); };
 
-  // 随机抽取与测试固定项。
+  // 随机挑一个，测试时可以固定
   Nest.force = {};
   Nest.roll = (p, key) => (key && key in Nest.force ? Nest.force[key] : Math.random() < p);
   Nest.forced = (key, fallback) => (key in Nest.force ? Nest.force[key] : fallback());
@@ -151,7 +151,7 @@ window.Nest = {};
     return opts[opts.length - 1][0];
   };
 
-  // 延迟定时器。
+  // 过一会儿再做
   const timers = [];
   Nest.after = (sec, fn, ...owners) => {
     const tasks = owners.map((c) => c.task);
@@ -164,10 +164,10 @@ window.Nest = {};
   };
 })();
 
-// 异常与卡住日志。
+// 出错和卡住的时候记下来
 (() => {
   const KEY = 'hollow.log', MAX = 30, STUCK_SEC = 60, SAME_SEC = 60;
-  const DOING = { idle: '发呆', hop: '蹦着走', jump: '跳过去', act: '做动作', fall: '往下掉' };
+  const DOING = { idle: '发呆', hop: '蹦着走', jump: '跳过去', act: '在玩', fall: '往下掉' };
   const FINE = ['sleep', 'held'];
 
   const store = Nest.store(KEY);
@@ -178,12 +178,14 @@ window.Nest = {};
   const pad = (n) => String(n).padStart(2, '0');
   const stamp = (d = new Date()) => `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
-  function add(kind, text) {
+  function add(kind, text, detail = '') {
     const last = list[0];
     if (last && last.kind === kind && last.text === text && Date.now() - last.at < SAME_SEC * 1000) {
       last.times = (last.times || 1) + 1;
     } else {
-      list.unshift({ kind, text, at: Date.now(), time: stamp() });
+      const rec = { kind, text, at: Date.now(), time: stamp() };
+      if (detail) rec.detail = detail;
+      list.unshift(rec);
       list.length = Math.min(list.length, MAX);
     }
     save();
@@ -192,7 +194,7 @@ window.Nest = {};
   function error(e) {
     const where = String((e && e.stack) || '').split('\n').find((l) => /\.js:\d+/.test(l)) || '';
     const file = (where.match(/([\w.]+\.js):(\d+)/) || []).slice(1).join(' 第 ');
-    add('报错', `程序出错了${file ? `（${file} 行）` : ''}［${(e && e.message) || e}］`);
+    add('出错啦', `小狐狸这里出了点问题，${file ? `在${file} 行，` : ''}${(e && e.message) || e}`);
   }
   window.addEventListener('error', (ev) => error(ev.error || ev.message));
   window.addEventListener('unhandledrejection', (ev) => error(ev.reason));
@@ -209,7 +211,10 @@ window.Nest = {};
       bits.push(`第${c.si + 1}/${c.steps ? c.steps.length : 0}步 ${c.pose} 接着=${next}`);
     }
     if (c.state === 'hop') bits.push(`去=${Math.round(c.tx)},${Math.round(c.ty)}`);
-    return `小狐狸在${DOING[c.state] || c.state}，${Math.round(sec)} 秒没挪地方［${bits.join(' ')}］`;
+    return {
+      text: `小狐狸${DOING[c.state] || c.state}了${Math.round(sec)}秒没动，可能卡住了`,
+      detail: `［${bits.join(' ')}］`,
+    };
   }
 
   let seen = null;
@@ -219,10 +224,14 @@ window.Nest = {};
     const mark = `${Math.round(c.x * 2)},${Math.round(c.y * 2)},${c.state},${c.pose},${c.si}`;
     if (FINE.includes(c.state) || !seen || seen.mark !== mark) { seen = { mark, t: 0, told: false }; return; }
     seen.t += dt;
-    if (seen.t >= STUCK_SEC && !seen.told) { seen.told = true; add('卡住', describe(c, seen.t)); }
+    if (seen.t >= STUCK_SEC && !seen.told) {
+      seen.told = true;
+      const d = describe(c, seen.t);
+      add('卡住啦', d.text, d.detail);
+    }
   }
 
-  const text = () => list.map((r) => `${r.time} ${r.kind}${r.times > 1 ? `（又出了 ${r.times - 1} 次）` : ''}：${r.text}`).join('\n');
+  const text = () => list.map((r) => `${r.time} ${r.kind}${r.times > 1 ? `，又出了 ${r.times - 1} 次` : ''}：${r.text}${r.detail || ''}`).join('\n');
 
   Nest.log = {
     add, error, watch, text,

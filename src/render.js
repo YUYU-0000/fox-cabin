@@ -1,4 +1,4 @@
-// 粒子与情绪特效模块。
+// 小光点和头上的情绪符号
 (() => {
   const { rnd, clamp } = Nest;
   const list = [];
@@ -43,7 +43,7 @@
     return item;
   }
 
-  // 解析坐标或锚点参数。
+  // 弄清楚要画在哪
   function posArgs(a, b, c) {
     if (typeof a === 'function') return { anchor: a, ox: b || 0, oy: c || 0, x: 0, y: 0 };
     return { x: a, y: b };
@@ -242,7 +242,7 @@
   };
 })();
 
-// 环境光与贴图着色模块。
+// 屋里的光照到东西上
 (() => {
   const AMB_LIT = {
     day:   [1.04, 1.03, 1.02],
@@ -265,7 +265,7 @@
     return { amb: open.map((v) => v * cm), ambOpen: open };
   }
 
-  // 采样单点光照强度。
+  // 看某一个点有多亮
   function at(x, y) {
     const R = Nest.room;
     const { a, b, k } = R.blend;
@@ -318,11 +318,11 @@
     return o;
   }
 
-  // 狐狸着色与描边调和。
+  // 给小狐狸上色、描边
   function litFox(im, x, y, strength) {
     const { warm, m } = at(x, y);
     const dark = Nest.room.darkness();
-    // 夜间微抬暖红。
+    // 晚上稍微红暖一点
     const mr = Math.min(1.06, 1 + (m[0] - 1) * strength * 0.86 + dark * 0.04);
     const mg = Math.min(1.05, 1 + (m[1] - 1) * strength * 0.92 + dark * 0.01);
     const mb = Math.min(1.04, 1 + (m[2] - 1) * strength * 0.96);
@@ -339,14 +339,14 @@
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
       let r = d[i], g = d[i + 1], b = d[i + 2];
-      // 保持眼鼻深邃清晰。
+      // 眼睛鼻子保持清楚
       if (r === 28 && g === 28 && b === 40) {
         d[i] = clamp255(r * (0.75 + 0.25 * mr));
         d[i + 1] = clamp255(g * (0.75 + 0.25 * mg));
         d[i + 2] = clamp255(b * (0.78 + 0.22 * mb));
         continue;
       }
-      // 随昼夜微调暖棕描边。
+      // 描边颜色跟着白天晚上变一点
       if (r === 90 && g === 42 && b === 18) {
         const wOut = warm * 0.30;
         const nightShift = dark * Math.max(0, 1 - warm * 1.15);
@@ -358,7 +358,7 @@
         d[i + 2] = clamp255(b);
         continue;
       }
-      // 按明度柔和提亮毛色。
+      // 毛色轻轻提亮
       if (wGlow > 0.005) {
         const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
         const k = wGlow * (0.45 + 0.55 * lum);
@@ -374,7 +374,7 @@
     return tmp;
   }
 
-  // 贴图光照着色。
+  // 给图片打上光
   function lit(im, x, y, strength = 1) {
     if (im && im.fox) return litFox(im, x, y, strength);
     const { warm, m } = at(x, y);
@@ -409,7 +409,7 @@
     ctx.globalAlpha = prev;
   }
 
-  // 随昼夜渐变的投影贴图。
+  // 影子跟着白天晚上变
   function drawShadow(ctx, x, y, w, alpha) {
     const dark = Nest.room.darkness();
     const rx = Math.round(x), ry = Math.round(y), rw = Math.max(1, Math.round(w));
@@ -424,7 +424,7 @@
     ctx.globalAlpha = 1;
   }
 
-  // 采样受光侧暖金毛边。
+  // 朝光那边的毛边亮一点金色
   function rimAt(x, y) {
     const R = Nest.room;
     const dark = R.darkness();
@@ -442,7 +442,7 @@
   Nest.light = { at, lit, draw, drawShadow, rimAt };
 })();
 
-// 精灵缩放与毛边缓存模块。
+// 小狐狸放大和毛边先存着
 (() => {
   const rimCache = new Map();
   const scaledCache = new Map();
@@ -450,7 +450,7 @@
   const OUT_R = 90, OUT_G = 42, OUT_B = 18;
   const EYE_R = 28, EYE_G = 28, EYE_B = 40;
 
-  // 毛边着色缓存。
+  // 毛边的颜色先存着
   function tintRim(im, color) {
     const key = `${im.src}|${color}`;
     if (rimCache.has(key)) return rimCache.get(key);
@@ -465,7 +465,7 @@
     return cv;
   }
 
-  // 解析贴图内芯与五官范围。
+  // 找出身体和五官在图上哪里
   function parseCore(im) {
     if (coreCache.has(im.src)) return coreCache.get(im.src);
     const w = im.width, h = im.height;
@@ -533,7 +533,7 @@
     return info;
   }
 
-  // 计算身体行列采样表。
+  // 算好身体每一行每一列怎么取色
   function smartIndices(n, target, prot, priLo, priHi, bodyLo, bodyHi) {
     if (target === n) return Array.from({ length: n }, (_, i) => i);
     const pri = [], sec = [], rest = [];
@@ -580,7 +580,7 @@
     return out;
   }
 
-  // 重绘缩放精灵与外描边。
+  // 重新画放大的小狐狸和外描边
   function scale(im, dw, dh) {
     const key = `${im.src}|${dw}|${dh}`;
     if (scaledCache.has(key)) return scaledCache.get(key);

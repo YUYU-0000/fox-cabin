@@ -9,7 +9,7 @@
 }
 * { box-sizing: border-box; }
 
-/* 窗口外框与画布。 */
+/* 窗口外框和画面 */
 html, body {
   margin: 0;
   height: 100%;
@@ -32,7 +32,7 @@ body { border: 3px solid var(--line); }
 #room:active { cursor: grabbing; }
 #room.edge { cursor: move; }
 
-/* 右键菜单。 */
+/* 右键菜单 */
 #menu {
   position: fixed;
   z-index: 30;
@@ -61,7 +61,7 @@ body { border: 3px solid var(--line); }
 #menu button.on { color: var(--gold); }
 #mQuit:hover { background: var(--red); }
 
-/* 提示条。 */
+/* 底下弹出来的提示 */
 #note {
   position: fixed;
   z-index: 25;
@@ -82,7 +82,7 @@ body { border: 3px solid var(--line); }
 #note::-webkit-scrollbar-thumb { background: var(--hi); border: 2px solid var(--wood); }
 #note::-webkit-scrollbar-button { display: none; }
 
-/* 记录面板。 */
+/* 记录面板 */
 #log {
   position: fixed;
   z-index: 20;

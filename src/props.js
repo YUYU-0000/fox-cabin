@@ -1,4 +1,4 @@
-// 小物件物理与投影模块。
+// 小东西掉下来和它们的影子
 (() => {
   const { clamp } = Nest;
   const B = () => Nest.room.BOUNDS;
@@ -171,7 +171,7 @@
     Nest.light.draw(ctx, im, Math.round(it.x + it.ox), Math.round(it.y + it.oy - (it.hop > 0.04 ? 1 : 0)));
   }
 
-  // 物件物理步进。
+  // 每一帧东西怎么动
   function stepBody(it, dt, opts = {}) {
     const {
       grav = 300,
@@ -258,7 +258,7 @@
     }
   }
 
-  // 查找正下方台面高度。
+  // 找正下面的台面有多高
   function shadowFloorAt(cx, bottomY, hw = 0) {
     const b = B();
     let best = null;
@@ -274,7 +274,7 @@
     };
   }
 
-  // 计算物件投影参数。
+  // 算影子多大、多淡
   function shadowSpec(it, onFloor) {
     const cx = it.x + it.w / 2;
     if (onFloor) {
@@ -296,7 +296,7 @@
     };
   }
 
-  // 生成投影绘制项。
+  // 把影子画出来
   function shadowDrawable(it, width, onFloor) {
     const s = shadowSpec(it, onFloor);
     return {
@@ -314,7 +314,7 @@
   };
 })();
 
-// 笔记本交互模块。
+// 笔记本
 (() => {
   const P = Nest.prop;
   const B = Nest.room.BOUNDS;
@@ -366,7 +366,7 @@
   });
 
   function update(dt) {
-    // 笔记本掉落物理。
+    // 笔记本掉下来
     P.stepBody(item, dt, {
       grav: 185,
       airDrag: 0.90,
@@ -404,7 +404,7 @@
   Nest.book = { item, handle, onFloor, ready, openBook, closeBook, update, drawables };
 })();
 
-// 照相机交互模块。
+// 相机
 (() => {
   const { clamp, easeOut } = Nest;
   const P = Nest.prop;
@@ -427,7 +427,7 @@
   const onFloor = () => item.state === 'rest' && item.bottom() >= B.floorMin - 2;
   const ready = () => onFloor() && flashT <= 0;
 
-  // 快门闪光与出片。
+  // 闪一下，吐出照片
   function snap(by = 'user') {
     if (item.state !== 'rest' || flashT > 0.08) return false;
     item.hop = 0.12;
@@ -453,7 +453,7 @@
       photo.t += dt;
       if (photo.t >= photo.dur) photo = null;
     }
-    // 照相机掉落物理。
+    // 相机掉下来
     P.stepBody(item, dt, {
       grav: 405,
       airDrag: 0.12,
@@ -478,7 +478,7 @@
     const x = Math.round(item.x + item.ox);
     const y = Math.round(item.y + item.oy - (item.hop > 0.04 ? 1 : 0));
 
-    // 快门闪光贴图。
+    // 闪光的图
     if (flashT > 0) {
       const p = flashT / 0.24;
       const flashIm = Nest.img[p > 0.45 ? 'cam_flash_0' : 'cam_flash_1'];
@@ -487,7 +487,7 @@
       ctx.globalAlpha = 1;
     }
 
-    // 相片滑出动画。
+    // 照片慢慢滑出来
     if (photo) {
       const { t, dur } = photo;
       const slide = easeOut(Math.min(1, t / 0.36));

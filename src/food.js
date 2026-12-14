@@ -1,4 +1,4 @@
-// 餐具续杯与补饼干特效模块。
+// 杯子自己续满、碟子自己补饼干
 (() => {
   const { easeOut, easeIO, lerp } = Nest;
 
@@ -39,7 +39,7 @@
     if (onSave) onSave();
   }
 
-  // 曲奇进爪弧线。
+  // 曲奇飞进爪子里的那道弧
   function scoopToPaws(sx, sy, targetFn, dur = 0.20) {
     scoops.push({ sx, sy, x: sx, y: sy, t: 0, dur, targetFn });
   }
@@ -57,7 +57,7 @@
       } else {
         plate.ox = 0;
       }
-      // 错峰落盘补饼干。
+      // 饼干一块一块错开落进碟子
       const nextLandAt = 0.22 + plateRefill.added * 0.16 + 0.22;
       if (plateRefill.added < plateRefill.need && plateRefill.t >= nextLandAt) {
         plateRefill.added++;
@@ -99,7 +99,7 @@
     }
   }
 
-  // 绘制续杯热可可。
+  // 画热可可倒进杯子
   function drawMug(ctx, mug) {
     if (!mugFill || mugFill.t < 0) {
       Nest.prop.drawSprite(ctx, Nest.img[`cocoa_${mug.level}`], mug);
@@ -115,7 +115,7 @@
     if (k > 0.02) Nest.light.draw(ctx, Nest.img[`cocoa_${b}`], mx, my, 1, k);
   }
 
-  // 绘制补饼干下落。
+  // 画饼干掉进碟子
   function drawPlateExtra(ctx, plate) {
     if (!plateRefill) return;
     const offsets = [0.8, 2.3, 1.5];
@@ -130,7 +130,7 @@
     }
   }
 
-  // 绘制可可壶与水流。
+  // 画可可壶和倒出来的那一道
   function drawJug(ctx, mug) {
     if (!mugFill || mugFill.t < 0 || mugFill.t > 1.48) return;
     const lt = mugFill.t;
@@ -183,7 +183,7 @@
   };
 })();
 
-// 餐具与食物调度模块。
+// 杯子、碟子和吃的
 (() => {
   const { clamp, rnd } = Nest;
   const P = Nest.prop;
@@ -209,7 +209,7 @@
     set feedAt(fn) { C.setFeedAt(fn); },
   };
 
-  // 本地存档读写。
+  // 存下来、读回来
   const save = () => store.save({
     mug: [Math.round(mug.x), Math.round(mug.y), mug.level],
     plate: [Math.round(plate.x), Math.round(plate.y), plate.cookies],
@@ -231,7 +231,7 @@
     food.refillDay = Number.isFinite(+saved.refillDay) ? +saved.refillDay : 0;
   }
 
-  // 餐具操作接口。
+  // 能对杯子碟子做的事
   food.refillMug = (delay = 0) => FX.startMugRefill(mug, delay);
   food.refillPlate = () => FX.startPlateRefill(plate, save);
   food.refill = () => {
@@ -269,7 +269,7 @@
   food.cancelCarry = C.cancelCarry;
   food.drawCarry = C.drawCarry;
 
-  // 餐具抓取与点击把手。
+  // 拎杯子碟子，点杯把手
   const shake = { last: 0, dir: 0, t: 0, n: 0 };
   food.handles = items.map((it) => P.handle(it, {
     canHit: () => !(it === mug && FX.isMugBusy()) && !(it === plate && FX.isPlateBusy()),
@@ -298,7 +298,7 @@
 
   let steamT = 0.4;
 
-  // 按液位区分杯身物理。
+  // 杯子满的空的，掉起来不一样
   function mugPhysics() {
     const lv = mug.level;
     return {
@@ -327,7 +327,7 @@
     };
   }
 
-  // 薄瓷碟掉落物理。
+  // 瓷碟掉下来
   const PLATE_MAT = {
     grav: 275,
     airDrag: 0.30,
@@ -355,7 +355,7 @@
     P.stepBody(mug, dt, mugPhysics());
     P.stepBody(plate, dt, PLATE_MAT);
 
-    // 热可可热气触发。
+    // 热可可冒热气
     if (mug.level > 0 && mug.state === 'rest' && !FX.isMugBusy()) {
       steamT -= dt;
       if (steamT <= 0) {

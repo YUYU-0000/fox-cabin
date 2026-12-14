@@ -1,4 +1,4 @@
-// 狐狸日常动作与环境响应模块。
+// 小狐狸平时做的事，还有对屋里变化的反应
 (() => {
   const { rnd, clamp } = Nest;
   const { X_MIN, X_MAX, Y_BACK, Y_FRONT } = Nest.Fox.AREA;
@@ -87,7 +87,7 @@
       this[choice]();
     }
 
-    // 常规动作。
+    // 平时的动作
     wander() {
       const d = Math.random() < 0.25 ? rnd(24, 48) : rnd(12, 24);
       let tx = this.x + (Math.random() < 0.5 ? -d : d);
@@ -206,7 +206,7 @@
       }));
     }
 
-    // 环境响应。
+    // 冷了、天黑了这些时候
     glanceAt(tx) {
       if (this.state !== 'idle' || !this.notice('envGlance', 0.30, [14, 22], [6, 10])) return;
       this.face = tx >= this.x ? 1 : -1;
@@ -257,7 +257,7 @@
       return true;
     }
 
-    // 点戳抚摸互动。
+    // 被戳、被摸
     poke() {
       if (['held', 'fall', 'jump'].includes(this.state)) return;
       if (this.sleeping()) return this.pokeSleeping();

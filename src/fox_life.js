@@ -1,4 +1,4 @@
-// 树桩小窝作息与唤醒模块。
+// 在树桩小窝里睡觉、醒来
 (() => {
   const { rnd } = Nest;
   const SPOT = Nest.room.SPOT;
@@ -49,7 +49,7 @@
       this.pendingWakeClear = true;
     }
 
-    // 醒来迷糊过渡帧。
+    // 刚醒迷迷糊糊那几下
     wakeSteps(opts = {}) {
       const { fromSleep = true, emote = 'question', annoyed = false, yawn = true, loadDur = 3.2 } = opts;
       const steps = fromSleep
@@ -99,7 +99,7 @@
       }
     }
 
-    // 夜间拎起与落地响应。
+    // 半夜被拎起来、放下去
     lifted() {
       const wasSleeping = this.sleeping() || this.goingToBed;
       const fromSleep = wasSleeping || (this.sleepTime() && this.alert <= SLEEP);
@@ -162,7 +162,7 @@
       return this.noteRoughThrow ? this.noteRoughThrow(hardest) : false;
     }
 
-    // 每日作息与清醒值。
+    // 一天什么时候困、有多清醒
     plan() {
       const night = Math.floor((Date.now() / 6e4 - new Date().getTimezoneOffset() - 720) / 1440);
       if (this.nightPlan && this.nightPlan.night === night) return this.nightPlan;
@@ -187,7 +187,7 @@
       if (this.wasSleepTime === null) {
         this.wasSleepTime = inSleep;
       } else if (!this.wasSleepTime && inSleep) {
-        // 入睡时段先过渡到犯困。
+        // 到点了先犯困，再睡
         this.wasSleepTime = true;
         if (!this.sleeping() && this.alert <= SLEEP) this.alert = rnd(60, 68);
       } else {
@@ -205,7 +205,7 @@
       this.alert = Math.max(0, this.alert - rate * dt);
     }
 
-    // 睡眠决策与树洞入睡。
+    // 决定要不要睡，钻进树洞睡
     thinkSleep() {
       if (this.woozy()) { this.woozyDaze(); return true; }
       if (this.groggyUntil > Nest.clock) { this.drowsyThing(); return true; }
@@ -229,7 +229,7 @@
       return false;
     }
 
-    // 刚醒迷糊发呆阶段。
+    // 刚醒先发一会儿呆
     woozyDaze() {
       const steps = [
         { img: 'drowsy_0', d: rnd(0.75, 1.05), fn: () => this.showGroggyLoad(3.2) },
@@ -248,7 +248,7 @@
       this.play(steps, () => this.idle(rnd(0.6, 1.1)));
     }
 
-    // 迷糊后理毛彻底清醒。
+    // 理理毛，醒透了
     wakeClear() {
       this.play([
         { img: 'drowsy_0', d: 0.30 },
@@ -372,7 +372,7 @@
       }));
     }
 
-    // 夜间打扰与唤醒。
+    // 晚上被吵醒
     tuckBack() {
       this.sleepingFlag = true;
       this.play([
@@ -495,7 +495,7 @@
   Nest.Fox.part(Night);
 })();
 
-// 冷暖感知与烤暖存档模块。
+// 冷不冷，烤暖了记下来
 (() => {
   const { clamp } = Nest;
   const store = Nest.store('hollow.form');

@@ -1,4 +1,4 @@
-// 鼠标抓取与抛掷调度。
+// 用鼠标拎东西、甩出去
 (() => {
   const { clamp } = Nest;
   const EDGE_ZONE = 12;
@@ -131,12 +131,12 @@
   Nest.hand = hand;
 })();
 
-// 窗口拖边菜单与日志。
+// 拖窗口、右键菜单、记录
 (() => {
   const desk = window.desk;
   if (!desk) return;
 
-  // 窗口四边拖动。
+  // 四条边都能拖
   const cvs = document.getElementById('room');
   const onEdge = Nest.onEdge;
   let draggingWin = false;
@@ -185,7 +185,7 @@
     menu.hidden = true;
   }, true);
 
-  // 分页记录面板。
+  // 记录一页一页翻
   const log = document.getElementById('log');
   const logList = document.getElementById('logList');
   const [prev, next, copy, clear] = ['logPrev', 'logNext', 'logCopy', 'logClear'].map((id) => document.getElementById(id));
@@ -204,7 +204,7 @@
       body.textContent = r.text;
       row.append(head, body);
       return row;
-    }) : [Object.assign(document.createElement('div'), { className: 'logRow empty', textContent: '没有记录，小狐狸好好的' })]));
+    }) : [Object.assign(document.createElement('div'), { className: 'logRow empty', textContent: '小狐狸好好的，啥事都没有' })]));
     prev.disabled = page === 0;
     next.disabled = page >= pages - 1;
   }
@@ -221,13 +221,13 @@
   next.onclick = () => { page++; showLog(); };
   copy.onclick = async () => {
     let ok = false;
-    try { ok = await desk.copy(Nest.log.text() || '没有记录'); } catch (e) { Nest.log.error(e); }
-    copy.textContent = ok ? '好啦' : '哎呀';
+    try { ok = await desk.copy(Nest.log.text() || '啥事都没有'); } catch (e) { Nest.log.error(e); }
+    copy.textContent = ok ? '复制好啦' : '没复制上';
     setTimeout(() => { copy.textContent = '复制'; }, 1200);
   };
   clear.onclick = () => {
-    if (clear.textContent !== '确定') {
-      clear.textContent = '确定';
+    if (clear.textContent !== '再点一下') {
+      clear.textContent = '再点一下';
       clearTimeout(clearTimer);
       clearTimer = setTimeout(() => { clear.textContent = '清空'; }, 2000);
       return;
@@ -252,7 +252,7 @@
       if (!mUpdate.disabled) return;
       if (s.state === 'checking') mUpdate.textContent = '检查中';
       else if (s.state === 'downloading') mUpdate.textContent = `下载 ${s.pct || 0}%`;
-      else if (s.state === 'installing') mUpdate.textContent = '好啦';
+      else if (s.state === 'installing') mUpdate.textContent = '在装啦';
     });
   }
   mUpdate.onclick = async () => {
@@ -262,21 +262,21 @@
     const r = await desk.update();
     if (r.ok) {
       if (r.latest) {
-        mUpdate.textContent = '最新啦';
+        mUpdate.textContent = '已经是最新的啦';
         setTimeout(() => { mUpdate.textContent = '更新'; mUpdate.disabled = false; }, 2000);
       } else {
-        mUpdate.textContent = '好啦';
+        mUpdate.textContent = '装好啦，马上重开';
       }
       return;
     }
-    note.textContent = `更新失败：${r.msg}（点这里关掉）`;
+    note.textContent = `没更新成，${r.msg}，点这里关掉`;
     note.hidden = false;
-    mUpdate.textContent = '哎呀';
+    mUpdate.textContent = '没更上';
     setTimeout(() => { mUpdate.textContent = '更新'; mUpdate.disabled = false; }, 3000);
   };
 })();
 
-// 场景装配与主循环入口。
+// 把屋子搭起来，开始一帧一帧动
 (() => {
   const params = new URLSearchParams(location.search);
   Nest.minutes = () => {
@@ -285,7 +285,7 @@
   };
   Nest.clock = 0;
 
-  // 场景对象与交互装配。
+  // 把东西都摆进屋，接上能点的地方
   const fox = Nest.fox = new Nest.Fox();
   Nest.hand.onDown((x, y) => Nest.food.release(x, y));
   Nest.hand.onCancel(() => Nest.food.cancelCarry());

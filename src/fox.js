@@ -1,10 +1,10 @@
-// 狐狸体态步态与绘制模块。
+// 小狐狸怎么站、怎么走、怎么画
 (() => {
   const { rnd, clamp } = Nest;
   const X_MIN = 12, X_MAX = 108, Y_BACK = 70, Y_FRONT = 84;
   const GRAV = 255;
 
-  // 蹦跳步态表。
+  // 蹦着走的每一步
   const HOP = [
     [1.16, 0.84, 0.0],
     [0.92, 1.11, 2.5],
@@ -18,7 +18,7 @@
     dozy: { seq: [0, 0, 1, 2, 3, 4, 5, 5, 5, 5, 5, 5], step: 0.11, speed: 15, lift: 0.65 },
   };
 
-  // 五种拎起反应表。
+  // 被拎起来时的五种反应
   const HELD_POOL = [['normal', 3], ['hug', 2], ['freeze', 1.6], ['teary', 1.4], ['doze', 1.6]];
   const HELD_CFG = {
     normal: { poses: ['held_0', 'held_1'],        period: 0.36, shyAt: 1.5, wigF: 10.0, wigA: 0.4 },
@@ -72,7 +72,7 @@
 
     hook(name, ...a) { for (const p of parts) if (p[name]) p[name].apply(this, a); }
 
-    // 基础状态。
+    // 小狐狸平时的样子
     setState(s) { this.state = s; this.t = 0; this.wig = 0; }
     guard(fn) { const task = this.task; return (...a) => { if (this.task === task) fn(...a); }; }
     asleep() { return this.state === 'sleep'; }
@@ -132,7 +132,7 @@
       return this.look('sit_0');
     }
 
-    // 睡眠优先的注意判定。
+    // 先看是不是在睡，再看要不要理你
     notice(key, chance, hitCool = null, missCool = null) {
       if (this.sleepBusy()) return false;
       const now = Nest.clock;
@@ -152,7 +152,7 @@
       return active;
     }
 
-    // 离开高处回到地板。
+    // 从高的地方下来
     ensureFloor(then) {
       if (!this.onHighSpot()) return then();
       if (this.y < 52) {
@@ -170,7 +170,7 @@
       this.jumpTo(entry.x, entry.y, { dur: 0.42, h: 7.5 }, this.guard(then));
     }
 
-    // 蹦跳移动。
+    // 蹦着去一个地方
     goTo(tx, ty, then = null, gait = null, allowStump = false) {
       const go = () => {
         this.setState('hop');
@@ -211,7 +211,7 @@
       if (then) then(); else this.idle();
     }
 
-    // 抛物线跳跃与小垫步。
+    // 跳过去，落地垫一小步
     jumpTo(tx, ty, opts = {}, then = null) {
       const { dur = 0.44, h = 8.5, pose = 'walk_1', crouch = 0.08, keepFace = false } = opts;
       this.setState('jump');
@@ -257,7 +257,7 @@
       }
     }
 
-    // 动作剧本播放。
+    // 按顺序做一串动作
     play(steps, done) {
       this.setState('act');
       this.steps = steps; this.si = -1; this.done = done;
@@ -303,7 +303,7 @@
       return steps;
     }
 
-    // 情绪符号跟随锚点。
+    // 头上的小符号跟着头走
     heldPos() {
       const rad = (this.ang * Math.PI) / 180;
       return {
@@ -359,7 +359,7 @@
       Nest.fx.loading(() => this.head(), sec);
     }
 
-    // 惯性拎起与单摆物理。
+    // 被拎着的时候晃来晃去
     pickUp() {
       const sleepyLift = this.sleeping() || this.goingToBed
         || (this.woozy && this.woozy()) || (this.dozy && this.dozy());
@@ -398,7 +398,7 @@
       }
     }
 
-    // 转圈眩晕判定。
+    // 甩太多圈就晕了
     updateSpin(dt, hx, hy) {
       if (!this.spinRef) { this.spinRef = { x: hx, y: hy }; return; }
       const dx = hx - this.spinRef.x, dy = hy - this.spinRef.y;
@@ -567,7 +567,7 @@
       this.play(this.settleSteps());
     }
 
-    // 落地抖毛理围巾。
+    // 落地抖抖毛，理一理围巾
     settleSteps() {
       return [
         { img: 'settle_0', d: 0.16, wig: 0.8, fn: () => Nest.fx.fur(this.x, this.y - 8, 3) },
@@ -579,7 +579,7 @@
       ];
     }
 
-    // 帧更新。
+    // 每一帧动一下
     update(dt) {
       this.updateSquash(dt);
       if (this.dizzyT > 0 && this.state !== 'fall') this.dizzyT = Math.max(0, this.dizzyT - dt);

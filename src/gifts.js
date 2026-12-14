@@ -1,4 +1,4 @@
-// 围巾换色与搭配存档模块。
+// 换围巾颜色，记住换的是哪条
 (() => {
   const ORDER = ['plum', 'oat', 'red', 'blue'];
   const POS = { x: 16, y: 77 };
@@ -43,7 +43,7 @@
   const save = () => store.save({ fox: scarf.fox, stump: scarf.stump, day: scarf.day });
   save();
 
-  // 围巾像素换色缓存。
+  // 换好颜色的围巾先存着，不用每次重画
   const cache = new Map();
   function recolor(im, key = scarf.fox) {
     if (!key || !STYLES[key]) return im;
@@ -72,7 +72,7 @@
     return cv;
   }
 
-  // 交换狐狸与树洞围巾。
+  // 身上的围巾和树洞里的换一换
   function swap() {
     const prev = scarf.fox;
     scarf.fox = scarf.stump;
@@ -82,7 +82,7 @@
     Nest.emit('scarfSwapped', scarf.fox, scarf.stump);
   }
 
-  // 切换树洞备用围巾。
+  // 换树洞里那条备用的
   function cycleStump() {
     const rest = ORDER.filter((k) => k !== scarf.fox);
     const idx = rest.indexOf(scarf.stump);
@@ -103,7 +103,7 @@
   Nest.scarf = scarf;
 })();
 
-// 礼盒彩蛋与小幽灵模块。
+// 礼物里的惊喜和小幽灵
 (() => {
   const BOXES = [
     { x: 84,  y: 56, w: 8, h: 7 },
@@ -213,7 +213,7 @@
     e.eat = { t: 0, crumb1: false, crumb2: false, star: false };
   }
 
-  // 投喂小幽灵。
+  // 喂小幽灵
   function feedCookie(x, y) {
     const g = ghostTarget();
     if (!g || !canFeed(x, y)) return false;
@@ -225,7 +225,7 @@
     return true;
   }
 
-  // 关闭礼盒。
+  // 盖上礼盒
   function close(boxIdx, byFox = false) {
     for (const e of entries) {
       if (e.phase === 'close' || (boxIdx != null && e.boxIdx !== boxIdx)) continue;
@@ -356,7 +356,7 @@
       const vis = Math.min(1, (p - 0.15) / 0.85);
       const alpha = vis * (kind === 'ghost' ? 0.92 : 1);
       const strength = SELF_LIT.includes(kind) ? 0.30 : (kind === 'ghost' ? 0.80 : 1);
-      // 裁切盒口上沿。
+      // 盒口上边挡住里面的东西
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, 120, box.y + 1);

@@ -1,20 +1,20 @@
-// Electron 主进程与自动更新模块。
+// 主程序：开窗口、管更新
 const { app, BrowserWindow, ipcMain, screen, powerMonitor, clipboard } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 
-// 独立应用标识。
+// 这个应用自己的名字
 const APP_ID = 'com.foxcabin.app';
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
-// 窗口画布与外框尺寸。
+// 窗口和画面有多大
 const W = 288 + 8;
 const H = 216 + 8;
 
 let win = null;
 
-// 窗口位置偏好。
+// 记住窗口上次放在哪
 const prefsFile = () => path.join(app.getPath('userData'), 'window.json');
 function loadPrefs() {
   try { return JSON.parse(fs.readFileSync(prefsFile(), 'utf8')); } catch { return {}; }
@@ -23,7 +23,7 @@ function savePrefs(patch) {
   try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...loadPrefs(), ...patch })); } catch {}
 }
 
-// 屏幕范围与默认位置。
+// 屏幕有多大，第一次打开放在哪
 function corner() {
   const { workArea: a } = screen.getPrimaryDisplay();
   return { x: a.x + a.width - W - 24, y: a.y + a.height - H - 24 };
@@ -40,14 +40,14 @@ function keepOnScreen() {
   savePrefs(c);
 }
 
-// 置顶控制。
+// 要不要一直浮在最上面
 let pinned = true;
 function setPinned(on) {
   pinned = on;
   if (win && !win.isDestroyed()) win.setAlwaysOnTop(on, 'screen-saver');
 }
 
-// 显示并刷新窗口层级。
+// 把窗口露出来，放回该在的层
 function reveal(focus) {
   if (!win || win.isDestroyed()) return;
   keepOnScreen();
@@ -98,7 +98,7 @@ function createWindow() {
 }
 ipcMain.on('app:ready', () => reveal(true));
 
-// 休眠与显示器监听。
+// 电脑睡醒、换显示器的时候
 function watchScreen() {
   const later = () => setTimeout(() => reveal(false), 1000);
   powerMonitor.on('resume', later);
@@ -108,7 +108,7 @@ function watchScreen() {
   screen.on('display-metrics-changed', later);
 }
 
-// 窗口边缘拖动。
+// 按住边边拖着走
 let grab = null;
 ipcMain.on('win:grab', (_e, sx, sy) => {
   if (!win || win.isDestroyed()) return;
@@ -132,7 +132,7 @@ ipcMain.on('win:release', () => {
   savePrefs({ x, y });
 });
 
-// 右键菜单功能。
+// 右键菜单里每一项做什么
 ipcMain.handle('win:isPinned', () => pinned);
 ipcMain.handle('win:togglePin', () => {
   setPinned(!pinned);
@@ -142,7 +142,7 @@ ipcMain.handle('win:togglePin', () => {
 ipcMain.on('app:quit', () => app.quit());
 ipcMain.handle('app:copy', (_e, text) => { clipboard.writeText(String(text)); return true; });
 
-// 开机自启同步。
+// 开机要不要自己打开
 const login = () => (app.isPackaged ? { path: process.execPath } : { path: process.execPath, args: [__dirname] });
 function setAutoStart(on) {
   app.setLoginItemSettings({ ...login(), openAtLogin: on });
@@ -158,7 +158,7 @@ ipcMain.handle('app:toggleAutoStart', () => {
   return on;
 });
 
-// GitHub 自动更新控制。
+// 去 GitHub 看有没有新版本
 autoUpdater.autoDownload = true;
 autoUpdater.autoInstallOnAppQuit = true;
 
@@ -178,8 +178,8 @@ function setupUpdater() {
 }
 
 ipcMain.handle('app:update', () => {
-  if (!app.isPackaged) return Promise.resolve({ ok: false, msg: '仅打包安装版支持自动更新' });
-  if (updating) return Promise.resolve({ ok: false, msg: '正在检查更新' });
+  if (!app.isPackaged) return Promise.resolve({ ok: false, msg: '要装好的版本才能自动更新' });
+  if (updating) return Promise.resolve({ ok: false, msg: '在查了，等一下下' });
   updating = true;
   return new Promise((resolve) => {
     let settled = false;
@@ -194,7 +194,11 @@ ipcMain.handle('app:update', () => {
     };
     const onLatest = () => finish({ ok: true, latest: true });
     const onDone = () => finish({ ok: true, latest: false });
-    const onErr = (err) => finish({ ok: false, msg: String((err && err.message) || err || '网络异常') });
+    const onErr = (err) => {
+      const raw = String((err && err.message) || err || '').trim();
+      const netOrEn = !raw || /net::|ENOTFOUND|ETIMEDOUT|ECONNRESET|\b404\b|\b403\b/i.test(raw) || !/[\u4e00-\u9fff]/.test(raw);
+      finish({ ok: false, msg: netOrEn ? '网不太好，等会再试试吧' : raw });
+    };
     autoUpdater.once('update-not-available', onLatest);
     autoUpdater.once('update-downloaded', onDone);
     autoUpdater.once('error', onErr);
@@ -202,7 +206,7 @@ ipcMain.handle('app:update', () => {
   });
 });
 
-// 单实例与生命周期。
+// 只开一个，开和关的时候做什么
 if (app.requestSingleInstanceLock()) {
   app.on('second-instance', () => { if (win) { reveal(true); win.focus(); } });
   app.on('window-all-closed', () => app.quit());

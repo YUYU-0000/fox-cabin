@@ -1,10 +1,10 @@
-// 房间昼夜与窗帘渲染模块。
+// 屋里白天晚上的样子和窗帘
 (() => {
   const CLICK_FADE = 0.25;
   const MUSH_FADE = 0.40;
   const MASK_X = 3, MASK_Y = 3;
 
-  // 交互热区与空间边界。
+  // 哪里能点，东西能走到哪
   const TREE = { x0: 86, x1: 116, y0: 8, y1: 56 };
   const CURTAIN = { x0: 4, x1: 46, y0: 4, y1: 48 };
   const GH = { x0: 54, x1: 67, y0: 32, y1: 44 };
@@ -109,7 +109,7 @@
     return { cv, ctx: c };
   }
 
-  // 底图双缓冲与窗台合成缓冲。
+  // 先把底图和窗台画好存着
   const prevBuf = makeLayer();
   const nextBuf = makeLayer();
   const closedBuf = makeLayer();
@@ -215,21 +215,21 @@
       drawBase(ctx, room);
     }
 
-    // 树洞围巾贴图。
+    // 树洞里的围巾
     const sk = Nest.scarf;
     if (sk) {
       const sy = sk.POS.y - (sk.hop > 0.04 ? 1 : 0);
       Nest.light.draw(ctx, Nest.img[`stump_scarf_${sk.stump}`], sk.POS.x, sy, 1);
     }
 
-    // 姜饼屋暖窗贴图。
+    // 姜饼屋窗户里的暖光
     if (room.ghK > 0.01) {
       ctx.globalAlpha = room.ghK * (0.65 + 0.35 * room.darkness());
       ctx.drawImage(Nest.img.gh_lit, 58, 39);
       ctx.globalAlpha = 1;
     }
 
-    // 圣诞树彩灯与树顶星光。
+    // 圣诞树的彩灯和顶上的星星
     if (room.treeK > 0) {
       const ph = (Nest.clock * 0.85) % 3;
       const i0 = Math.floor(ph);
@@ -253,7 +253,7 @@
     return target;
   }
 
-  // 窗台摆件遮罩融合。
+  // 窗台上的东西和窗台叠好
   room.drawBehindCurtain = (ctx, drawFn) => {
     const vis = openVis();
     if (vis <= 0.005) return;
@@ -276,7 +276,7 @@
     ctx.drawImage(sillBuf.cv, 0, 0);
   };
 
-  // 顶层暖光氛围叠加。
+  // 最上面盖一层暖暖的光
   room.drawGlow = (ctx) => {
     const dark = room.darkness();
     const gh = room.ghGlow();
@@ -301,7 +301,7 @@
   Nest.room = room;
 })();
 
-// 孢子与松针氛围模块。
+// 飘着的小光点和松针
 (() => {
   const { rnd } = Nest;
   const timer = { mote: 0.4, needle: rnd(30, 80) };
@@ -314,7 +314,7 @@
     };
   }
 
-  // 吹散指定松针。
+  // 把一根松针吹开
   function scatter(n) {
     const i = needles.indexOf(n);
     if (i < 0) return false;
@@ -324,7 +324,7 @@
     return true;
   }
 
-  // 点击轻扫松针。
+  // 点一下扫扫松针
   function click(x, y) {
     for (let i = needles.length - 1; i >= 0; i--) {
       const n = needles[i];
