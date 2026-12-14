@@ -5,14 +5,9 @@
   const FX = Nest.foodFx;
   const C = Nest.cookie;
   const B = Nest.room.BOUNDS;
-  const RUG = B.rug;
   const MUG_HOME = { x: 68, y: 40 };
   const PLATE_HOME = { x: 73, y: 41 };
 
-  const MAT = {
-    mug:   { grav: 310, bounce: 0.08, minVy: 120, dampX: 0.25, wall: 0.20, dust: 1, hop: 0.08 },
-    plate: { grav: 290, bounce: 0.14, minVy: 95,  dampX: 0.35, wall: 0.28, dust: 2, hop: 0.09 },
-  };
   const store = Nest.store('hollow.food');
 
   const mug = P.create('mug', 5, 4, MUG_HOME.x, MUG_HOME.y, { level: 2 });
@@ -89,26 +84,6 @@
   food.cancelCarry = C.cancelCarry;
   food.drawCarry = C.drawCarry;
 
-  function settle(it, surfaceY, onRug = false, impactVy = 0) {
-    const m = MAT[it.id];
-    it.y = surfaceY - it.h;
-    it.vy = 0;
-    it.vx = 0;
-    it.state = 'rest';
-    if (onRug) {
-      it.hop = 0;
-      it.oy = clamp(impactVy * 0.008, 0.70, 1.25);
-      it.ovy = 0;
-      Nest.fx.dust(it.x + it.w / 2, it.bottom(), 2);
-    } else {
-      it.hop = m.hop;
-      if (m.dust) Nest.fx.dust(it.x + it.w / 2, it.bottom(), m.dust);
-    }
-    if (it === mug && food.onFloor(mug)) Nest.emit('mugPlaced', mug);
-    if (it === plate && food.onFloor(plate)) Nest.emit('platePlaced', plate);
-    save();
-  }
-
   // 餐具抓取与点击把手。
   const shake = { last: 0, dir: 0, t: 0, n: 0 };
   food.handles = items.map((it) => P.handle(it, {
@@ -138,51 +113,62 @@
 
   let steamT = 0.4;
 
-  function updateItems(dt, hand) {
-    for (const it of items) {
-      if (it.hop > 0) it.hop = Math.max(0, it.hop - dt);
-      if (it.state === 'held') {
-        if (!hand.holding || hand.holding.item !== it) {
-          it.floorY = P.drop(it, 0, 6);
-        } else {
-          P.follow(it, hand.x, hand.y, dt);
-          continue;
-        }
-      }
-      P.relax(it, dt);
-      if (it.state !== 'fall') continue;
+  // 按杯内热可可液位区分满杯沉稳闷落与空杯轻脆连弹。
+  function mugPhysics() {
+    const lv = mug.level;
+    return {
+      grav: lv === 2 ? 370 : lv === 1 ? 325 : 270,
+      airDrag: 0.22,
+      wallBounce: 0.24,
+      floorBounce: lv === 2 ? 0 : lv === 1 ? 0.16 : 0.36,
+      rugBounce: 0,
+      hitMin: lv === 1 ? 95 : 40,
+      vxKeep: lv === 0 ? 0.35 : 0.20,
+      maxBounces: lv === 2 ? 0 : lv === 1 ? 1 : 2,
+      hop: lv === 0 ? 0.08 : 0,
+      sink: lv === 2 ? 1.15 : lv === 1 ? 0.90 : 0.65,
+      rugSink: lv > 0 ? 1.25 : 0.90,
+      dust: 1,
+      onImpact(hitVy, onRug) {
+        if (mug.level <= 0) return;
+        const cx = mug.x + mug.w / 2;
+        const n = onRug ? (hitVy > 105 ? 1 : 0) : (hitVy > 95 ? 2 : hitVy > 55 ? 1 : 0);
+        for (let i = 0; i < n; i++) Nest.fx.droplet(cx + rnd(-1.0, 1.0), mug.y);
+      },
+      onSettle() {
+        if (food.onFloor(mug)) Nest.emit('mugPlaced', mug);
+        save();
+      },
+    };
+  }
 
-      const m = MAT[it.id], before = it.bottom();
-      it.vy += m.grav * dt;
-      it.x += it.vx * dt;
-      it.y += it.vy * dt;
-      P.bounceWalls(it, m.wall);
+  // 薄瓷碟清脆单弹停稳并在有饼干时震落碎屑。
+  const PLATE_MAT = {
+    grav: 275,
+    airDrag: 0.30,
+    wallBounce: 0.32,
+    floorBounce: 0.32,
+    rugBounce: 0,
+    hitMin: 50,
+    vxKeep: 0.32,
+    maxBounces: 1,
+    hop: 0.07,
+    sink: 0.45,
+    rugSink: 0.85,
+    dust: 1,
+    onImpact(hitVy, onRug) {
+      if (plate.cookies <= 0 || hitVy <= (onRug ? 115 : 68)) return;
+      Nest.fx.crumb(plate.x + plate.w / 2, plate.y, plate.bottom(), 1);
+    },
+    onSettle() {
+      if (food.onFloor(plate)) Nest.emit('platePlaced', plate);
+      save();
+    },
+  };
 
-      const cx = it.x + it.w / 2;
-      const surf = P.catchSurface(it, before);
-      if (surf != null) {
-        const hitVy = it.vy;
-        if (it === mug && mug.level > 0 && hitVy > 80) Nest.fx.droplet(cx, it.y);
-        settle(it, surf, false, hitVy);
-        continue;
-      }
-
-      const onRug = P.onRugX(cx) && before <= RUG.y + 1.5 && (it.floorY || B.floorDef) <= RUG.y + 1.5;
-      const floorY = onRug ? RUG.y : Math.max(it.floorY || B.floorDef, P.floorMinAt(cx, it.w / 2));
-      if (it.vy > 0 && it.bottom() >= floorY) {
-        const hitVy = it.vy;
-        it.y = floorY - it.h;
-        if (it === mug && mug.level > 0 && hitVy > 65) Nest.fx.droplet(cx, it.y);
-        if (it === plate && plate.cookies > 0 && hitVy > 95) Nest.fx.crumb(cx, it.y, floorY, 1);
-        if (!onRug && hitVy > m.minVy) {
-          it.vy = -hitVy * m.bounce;
-          it.vx *= m.dampX;
-          if (m.dust) Nest.fx.dust(cx, floorY, m.dust);
-          continue;
-        }
-        settle(it, floorY, onRug, hitVy);
-      }
-    }
+  function updateItems(dt) {
+    P.stepBody(mug, dt, mugPhysics());
+    P.stepBody(plate, dt, PLATE_MAT);
 
     // 热可可杯热气贴图触发。
     if (mug.level > 0 && mug.state === 'rest' && !FX.isMugBusy()) {
@@ -222,7 +208,7 @@
   food.update = (dt) => {
     const hand = Nest.hand;
     FX.update(dt, plate, mug, save);
-    updateItems(dt, hand);
+    updateItems(dt);
     updateShake();
     C.update(dt, hand);
     checkDailyRefill();

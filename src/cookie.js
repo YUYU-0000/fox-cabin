@@ -4,7 +4,7 @@
   const P = Nest.prop;
   const B = Nest.room.BOUNDS;
   const RUG = B.rug;
-  const COOKIE_GRAV = 260;
+  const COOKIE_GRAV = 225;
   const MAX_FLOOR = 8;
 
   const floor = [];
@@ -245,6 +245,7 @@
 
       const beforeY = c.y;
       c.vy += COOKIE_GRAV * dt;
+      c.vx *= Math.max(0, 1 - 0.85 * dt);
       c.x += c.vx * dt;
       c.y += c.vy * dt;
       if (c.x < B.wallL + 1 || c.x > B.wallR - 2) { c.x = clampX(c.x); c.vx = -c.vx * 0.45; }
@@ -299,14 +300,18 @@
           }
           c.x = findFreeX(c, c.x, targetY, minX, maxX);
         }
-        if (hitVy > 52) {
-          c.vy = -hitVy * (onRug ? 0.24 : 0.28);
-          c.vx *= 0.52;
+        const minBounce = onRug ? 95 : 38;
+        const maxB = onRug ? 1 : 2;
+        if (hitVy > minBounce && (c.bounces || 0) < maxB) {
+          c.bounces = (c.bounces || 0) + 1;
+          c.vy = -hitVy * (onRug ? 0.12 : 0.40);
+          c.vx *= 0.25;
           Nest.fx.crumb(c.x, c.y - 1, targetY + 1, 1);
           continue;
         }
         if (onRug) { c.oy = clamp(hitVy * 0.008, 0.55, 0.95); c.ovy = 0; }
         c.vx = c.vy = 0;
+        c.bounces = 0;
         c.nudges = 0;
         c.rest = true;
         c.state = 'rest';

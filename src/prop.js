@@ -5,7 +5,7 @@
 
   function create(id, w, h, x, y, extra = {}) {
     return Object.assign({
-      id, w, h, x, y, vx: 0, vy: 0, state: 'rest', hop: 0,
+      id, w, h, x, y, vx: 0, vy: 0, state: 'rest', hop: 0, bounces: 0,
       ox: 0, ovx: 0, oy: 0, ovy: 0, ax: null, ay: null, avx: 0, avy: 0,
       bottom() { return this.y + this.h; },
       center() { return { x: this.x + this.w / 2, y: this.y + this.h / 2 }; },
@@ -15,6 +15,7 @@
   function still(it) {
     it.ox = it.ovx = it.oy = it.ovy = 0;
     it.ax = null;
+    it.bounces = 0;
   }
 
   function follow(it, x, y, dt) {
@@ -60,13 +61,18 @@
     return [b.shelf, b.cabinet, b.stumpTop];
   }
 
-  function catchSurface(it, beforeBottom) {
+  function findSurface(it, beforeBottom) {
     if (it.vy <= 0) return null;
     const cx = it.x + it.w / 2;
     for (const s of surfaces(false)) {
-      if (cx >= s.x0 && cx <= s.x1 && beforeBottom <= s.top + 3.5 && it.bottom() >= s.top) return s.top;
+      if (cx >= s.x0 && cx <= s.x1 && beforeBottom <= s.top + 3.5 && it.bottom() >= s.top) return s;
     }
     return null;
+  }
+
+  function catchSurface(it, beforeBottom) {
+    const s = findSurface(it, beforeBottom);
+    return s ? s.top : null;
   }
 
   function surfaceYAt(cx, bottomY, includeHidden = true) {
@@ -171,9 +177,26 @@
     Nest.light.draw(ctx, im, Math.round(it.x + it.ox), Math.round(it.y + it.oy - (it.hop > 0.04 ? 1 : 0)));
   }
 
-  // 更新小物件下落与台面承接物理。
+  // 更新小物件按材质区分的下落与台面承接物理。
   function stepBody(it, dt, opts = {}) {
-    const { grav = 300, wallBounce = 0.24, floorBounce = 0.15, hitMin = 105, vxKeep = 0.32, onSettle } = opts;
+    const {
+      grav = 300,
+      airDrag = 0.25,
+      wallBounce = 0.24,
+      floorBounce = 0.15,
+      rugBounce = 0,
+      hitMin = 95,
+      rugHitMin = 140,
+      vxKeep = 0.28,
+      maxBounces = 1,
+      hop = 0,
+      sink = 0.7,
+      rugSink = 1.0,
+      dust = 2,
+      onImpact = null,
+      onSettle = null,
+    } = opts;
+
     if (it.hop > 0) it.hop = Math.max(0, it.hop - dt);
     if (it.state === 'held') {
       const H = Nest.hand;
@@ -190,42 +213,54 @@
     const b = B();
     const before = it.bottom();
     it.vy += grav * dt;
+    if (airDrag > 0) it.vx *= Math.max(0, 1 - airDrag * dt);
     it.x += it.vx * dt;
     it.y += it.vy * dt;
     bounceWalls(it, wallBounce);
 
-    const settle = (surfaceY, onRug, hitVy) => {
+    const handleLanding = (surfaceY, onRug, hitVy, surf) => {
+      const cx = it.x + it.w / 2;
       it.y = surfaceY - it.h;
+      if (onImpact) onImpact(hitVy, onRug, surf);
+
+      const bounceK = onRug ? rugBounce : floorBounce;
+      const minV = onRug ? rugHitMin : hitMin;
+      if (bounceK > 0 && hitVy > minV && it.bounces < maxBounces) {
+        it.bounces++;
+        it.vy = -hitVy * bounceK;
+        it.vx *= vxKeep;
+        if (dust > 0) Nest.fx.dust(cx, surfaceY, onRug ? 1 : Math.max(1, Math.round(dust * 0.6)));
+        return;
+      }
+
       it.vx = 0;
       it.vy = 0;
+      it.bounces = 0;
       it.state = 'rest';
       if (onRug) {
         it.hop = 0;
-        it.oy = clamp(hitVy * 0.008, 0.70, 1.20);
+        it.oy = clamp(hitVy * 0.008 * rugSink, 0.50, 1.35);
         it.ovy = 0;
+        if (dust > 0) Nest.fx.dust(cx, surfaceY, Math.min(2, dust));
       } else {
-        it.hop = 0.08;
+        it.hop = hop;
+        if (sink > 0) {
+          it.oy = clamp(hitVy * 0.006 * sink, 0.25, 1.25);
+          it.ovy = 0;
+        }
+        if (dust > 0) Nest.fx.dust(cx, surfaceY, dust);
       }
-      Nest.fx.dust(it.x + it.w / 2, it.bottom(), 2);
       if (onSettle) onSettle();
     };
 
-    const surf = catchSurface(it, before);
-    if (surf != null) { settle(surf, false, it.vy); return; }
+    const surf = findSurface(it, before);
+    if (surf != null) { handleLanding(surf.top, false, it.vy, surf); return; }
 
     const cx = it.x + it.w / 2;
     const onRug = onRugX(cx) && before <= b.rug.y + 1.5 && (it.floorY || b.floorDef) <= b.rug.y + 1.5;
     const floorY = onRug ? b.rug.y : Math.max(it.floorY || b.floorDef, floorMinAt(cx, it.w / 2));
     if (it.vy > 0 && it.bottom() >= floorY) {
-      const hitVy = it.vy;
-      it.y = floorY - it.h;
-      if (!onRug && hitVy > hitMin) {
-        it.vy = -hitVy * floorBounce;
-        it.vx *= vxKeep;
-        Nest.fx.dust(cx, floorY, 2);
-        return;
-      }
-      settle(floorY, onRug, hitVy);
+      handleLanding(floorY, onRug, it.vy, null);
     }
   }
 
@@ -278,7 +313,7 @@
   }
 
   Nest.prop = {
-    create, still, follow, relax, onRugX, surfaces, catchSurface, surfaceYAt,
+    create, still, follow, relax, onRugX, surfaces, findSurface, catchSurface, surfaceYAt,
     onWinSill, behindClosedCurtain,
     floorMinAt, floorAt, clampSaved, drop, bounceWalls, layerY, handle, drawShadow,
     drawSprite, stepBody, shadowFloorAt, shadowDrawable,

@@ -50,8 +50,18 @@
   });
 
   function update(dt) {
+    // 纸质笔记本柔缓下落并平贴拍地停稳。
     P.stepBody(item, dt, {
-      grav: 300, wallBounce: 0.25, floorBounce: 0.16, hitMin: 105, vxKeep: 0.35,
+      grav: 185,
+      airDrag: 0.90,
+      wallBounce: 0.15,
+      floorBounce: 0,
+      rugBounce: 0,
+      maxBounces: 0,
+      hop: 0.09,
+      sink: 0.35,
+      rugSink: 0.70,
+      dust: 2,
       onSettle() {
         if (onFloor()) Nest.emit('bookPlaced', item);
         save();

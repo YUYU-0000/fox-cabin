@@ -47,8 +47,20 @@
       photo.t += dt;
       if (photo.t >= photo.dur) photo = null;
     }
+    // 金属照相机沉重坠落并短促硬磕一下停稳。
     P.stepBody(item, dt, {
-      grav: 310, wallBounce: 0.22, floorBounce: 0.14, hitMin: 110, vxKeep: 0.30,
+      grav: 405,
+      airDrag: 0.12,
+      wallBounce: 0.18,
+      floorBounce: 0.20,
+      rugBounce: 0,
+      hitMin: 90,
+      vxKeep: 0.18,
+      maxBounces: 1,
+      hop: 0,
+      sink: 1.15,
+      rugSink: 1.35,
+      dust: 3,
       onSettle() {
         if (onFloor()) Nest.emit('cameraPlaced', item);
         save();
