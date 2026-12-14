@@ -1,4 +1,4 @@
-// 笔记本写字与照相机自拍摆姿势互动。
+// 笔记本与照相机互动模块。
 (() => {
   const { clamp } = Nest;
 
@@ -13,7 +13,7 @@
       this.usingCamera = null;
     }
 
-    // 翻开笔记本握笔写字。
+    // 翻开笔记本写字。
     writeNotebook() {
       const B = Nest.book;
       if (!B || !B.ready()) return this.idle();
@@ -68,7 +68,7 @@
       this.gone();
     }
 
-    // 凑近照相机按快门并看相片。
+    // 凑近相机按快门。
     playCamera() {
       const C = Nest.camera;
       if (!C || !C.ready()) return this.idle();
@@ -94,7 +94,7 @@
       });
     }
 
-    // 响应手动拍照并随机转身看镜头。
+    // 响应手动拍照。
     cameraSnapped(it, by) {
       if (by !== 'user' || !this.free() || !this.notice('camSnapNotice', 0.40, [12, 18], [6, 10])) return;
       this.interrupt();

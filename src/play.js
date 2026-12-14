@@ -143,7 +143,7 @@
       }
     }
 
-    // 跳上树桩顶再跃上窗台看雪。
+    // 跳上树桩再跃上窗台。
     perchWindow() {
       if (Nest.room.curt !== 'open') return this.peek();
       this.goTo(41, 72, this.guard(() => {
@@ -207,7 +207,7 @@
       }
     }
 
-    // 追扑松针并在扑到时将其拍散。
+    // 追扑并拍散松针。
     chaseNeedle() {
       const n = Nest.ambient.chaseTarget();
       this.goTo(clamp(n.x - 8, 76, 102), 72, this.guard(() => {

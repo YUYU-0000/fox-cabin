@@ -1,4 +1,4 @@
-// 餐具续杯与落盘补饼干特效模块。
+// 餐具续杯与补饼干特效模块。
 (() => {
   const { easeOut, easeIO, lerp } = Nest;
 
@@ -11,12 +11,12 @@
   const hasScoops = () => scoops.length > 0;
   const mugProgress = () => (mugFill && mugFill.t > 0.22 ? easeIO((mugFill.t - 0.22) / 0.78) : 0);
 
-  // 离屏合成玻璃壶动态液面。
+  // 玻璃壶液面缓冲。
   const jugCv = document.createElement('canvas');
   jugCv.width = 8; jugCv.height = 6;
   const jctx = jugCv.getContext('2d');
 
-  // 离屏合成续杯杯口液面渐变。
+  // 续杯液面缓冲。
   const mugCv = document.createElement('canvas');
   mugCv.width = 5; mugCv.height = 4;
   const mctx = mugCv.getContext('2d');
@@ -67,7 +67,7 @@
       } else {
         plate.ox = 0;
       }
-      // 缺几块便逐块错峰落盘。
+      // 错峰落盘补饼干。
       const nextLandAt = 0.22 + plateRefill.added * 0.16 + 0.22;
       if (plateRefill.added < plateRefill.need && plateRefill.t >= nextLandAt) {
         plateRefill.added++;
@@ -109,7 +109,7 @@
     }
   }
 
-  // 绘制续杯中的热可可杯。
+  // 绘制续杯热可可。
   function drawMug(ctx, mug) {
     if (!mugFill || mugFill.t < 0) {
       Nest.prop.drawSprite(ctx, Nest.img[`cocoa_${mug.level}`], mug);
@@ -129,7 +129,7 @@
     Nest.light.draw(ctx, mugCv, Math.round(mug.x + mug.ox), Math.round(mug.y + mug.oy));
   }
 
-  // 绘制落盘补饼干的逐块淡入下落。
+  // 绘制补饼干下落。
   function drawPlateExtra(ctx, plate) {
     if (!plateRefill) return;
     const offsets = [0.8, 2.3, 1.5];
@@ -144,7 +144,7 @@
     }
   }
 
-  // 绘制玻璃可可壶与倒可可水流。
+  // 绘制可可壶与水流。
   function drawJug(ctx, mug) {
     if (!mugFill || mugFill.t < 0 || mugFill.t > 1.48) return;
     const lt = mugFill.t;
@@ -173,7 +173,7 @@
       ctx.globalAlpha = 1;
     }
 
-    // 先画玻璃外壳再画液面。
+    // 先画壶身再画液面。
     jctx.clearRect(0, 0, 8, 6);
     jctx.globalAlpha = 1;
     jctx.drawImage(Nest.img.cocoa_jug_shell, 0, 0);

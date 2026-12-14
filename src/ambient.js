@@ -1,4 +1,4 @@
-// 室内蘑菇孢子与圣诞树松针氛围系统。
+// 孢子与松针氛围模块。
 (() => {
   const { rnd } = Nest;
   const NEEDLE_COLS = ['#568652', '#3C6E42', '#7AA66A'];
@@ -12,7 +12,7 @@
     };
   }
 
-  // 吹散并清除指定松针。
+  // 吹散指定松针。
   function scatter(n) {
     const i = needles.indexOf(n);
     if (i < 0) return false;
@@ -22,7 +22,7 @@
     return true;
   }
 
-  // 点击落地或飘落的松针直接轻扫清除。
+  // 点击轻扫松针。
   function click(x, y) {
     for (let i = needles.length - 1; i >= 0; i--) {
       const n = needles[i];
@@ -80,5 +80,5 @@
     return n;
   }
 
-  Nest.ambient = { needles, update, drawWindow, chaseTarget, click, scatter };
+  Nest.ambient = { update, drawWindow, chaseTarget, click, scatter };
 })();

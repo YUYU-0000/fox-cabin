@@ -1,4 +1,4 @@
-// 像素精灵缩放与毛边着色缓存模块。
+// 精灵缩放与毛边缓存模块。
 (() => {
   const rimCache = new Map();
   const scaledCache = new Map();
@@ -21,7 +21,7 @@
     return cv;
   }
 
-  // 解析贴图内芯与眼耳行列范围。
+  // 解析贴图内芯与五官范围。
   function parseCore(im) {
     if (coreCache.has(im.src)) return coreCache.get(im.src);
     const w = im.width, h = im.height;
@@ -89,7 +89,7 @@
     return info;
   }
 
-  // 计算身体区域的行列采样表。
+  // 计算身体行列采样表。
   function smartIndices(n, target, prot, priLo, priHi, bodyLo, bodyHi) {
     if (target === n) return Array.from({ length: n }, (_, i) => i);
     const pri = [], sec = [], rest = [];
@@ -136,7 +136,7 @@
     return out;
   }
 
-  // 缩放内芯并重描单像素外边与毛边遮罩。
+  // 重绘缩放精灵与外描边。
   function scale(im, dw, dh) {
     const key = `${im.src}|${dw}|${dh}`;
     if (scaledCache.has(key)) return scaledCache.get(key);

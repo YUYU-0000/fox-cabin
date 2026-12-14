@@ -1,4 +1,4 @@
-// 房间昼夜状态与窗帘合成渲染模块。
+// 房间昼夜与窗帘渲染模块。
 (() => {
   const CLICK_FADE = 0.25;
   const MUSH_FADE = 0.40;
@@ -266,7 +266,7 @@
     return target;
   }
 
-  // 窗台摆件按开帘权重与关帘底图同层融合。
+  // 窗台摆件遮罩融合。
   room.drawBehindCurtain = (ctx, drawFn) => {
     const vis = openVis();
     if (vis <= 0.005) return;

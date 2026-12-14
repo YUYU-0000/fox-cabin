@@ -1,4 +1,4 @@
-// 像素粒子与情绪贴图特效系统。
+// 粒子与情绪特效模块。
 (() => {
   const { rnd, clamp } = Nest;
   const list = [];
@@ -43,7 +43,7 @@
     return item;
   }
 
-  // 解析固定坐标或锚点跟随参数。
+  // 解析坐标或锚点参数。
   function posArgs(a, b, c) {
     if (typeof a === 'function') return { anchor: a, ox: b || 0, oy: c || 0, x: 0, y: 0 };
     return { x: a, y: b };

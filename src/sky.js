@@ -1,10 +1,10 @@
-// 窗外昼夜天空与动态景物渲染模块。
+// 窗外天空与天气模块。
 (() => {
   const { rnd, clamp, easeIO } = Nest;
   const GX0 = 10, GY0 = 10, GW = 30, GH = 30;
   const METEOR_SEC = 0.7;
 
-  // 11 节点 24 小时天空与云朵色段表。
+  // 24 小时天空与云朵色表。
   const SKY_HOURS = [0.0, 2.5, 5.0, 6.4, 8.0, 11.0, 14.5, 16.6, 17.9, 19.3, 21.0];
   const CLOUD_STOPS = [
     [0.0,  'night', 0.58],
@@ -54,9 +54,9 @@
     return { t0: a[1], t1: b[1], k, alpha: a[2] + (b[2] - a[2]) * k };
   }
 
-  function spawnFlock(forceV = false) {
-    const dir = forceV ? 1 : (Math.random() < 0.78 ? 1 : -1);
-    const isV = forceV || Math.random() < 0.65;
+  function spawnFlock() {
+    const dir = Math.random() < 0.78 ? 1 : -1;
+    const isV = Math.random() < 0.65;
     const members = isV
       ? [[0, 0, 0], [-4 * dir, -2, 0.35], [-5 * dir, 2, 0.70]]
       : [[0, 0, 0]];
@@ -83,7 +83,7 @@
     if (dayish && !flock) {
       flockWait -= dt;
       if (flockWait <= 0) {
-        spawnFlock(false);
+        spawnFlock();
         flockWait = rnd(24, 58);
       }
     }
@@ -261,22 +261,5 @@
     ctx.drawImage(buf, GX0, GY0);
   }
 
-  function demoFlock() {
-    spawnFlock(true);
-    flock.x = 3;
-    flock.y = 6.5;
-  }
-
-  function demoMeteor() {
-    meteor.t = 0;
-  }
-
-  function demoSnow(on, instant = false) {
-    snow.init = true;
-    snow.on = !!on;
-    snow.wait = 120;
-    if (instant) snow.k = snow.on ? 1 : 0;
-  }
-
-  Nest.sky = { update, draw, demoFlock, demoMeteor, demoSnow };
+  Nest.sky = { update, draw };
 })();

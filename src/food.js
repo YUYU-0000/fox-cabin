@@ -1,4 +1,4 @@
-// 餐具与食物存档调度模块。
+// 餐具与食物调度模块。
 (() => {
   const { clamp, rnd } = Nest;
   const P = Nest.prop;
@@ -113,7 +113,7 @@
 
   let steamT = 0.4;
 
-  // 按杯内热可可液位区分满杯沉稳闷落与空杯轻脆连弹。
+  // 按液位区分杯身物理。
   function mugPhysics() {
     const lv = mug.level;
     return {
@@ -142,7 +142,7 @@
     };
   }
 
-  // 薄瓷碟清脆单弹停稳并在有饼干时震落碎屑。
+  // 薄瓷碟掉落物理。
   const PLATE_MAT = {
     grav: 275,
     airDrag: 0.30,
@@ -170,7 +170,7 @@
     P.stepBody(mug, dt, mugPhysics());
     P.stepBody(plate, dt, PLATE_MAT);
 
-    // 热可可杯热气贴图触发。
+    // 热可可热气触发。
     if (mug.level > 0 && mug.state === 'rest' && !FX.isMugBusy()) {
       steamT -= dt;
       if (steamT <= 0) {

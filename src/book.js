@@ -1,4 +1,4 @@
-// 笔记本开关拖放与存档模块。
+// 笔记本交互模块。
 (() => {
   const P = Nest.prop;
   const B = Nest.room.BOUNDS;
@@ -50,7 +50,7 @@
   });
 
   function update(dt) {
-    // 纸质笔记本柔缓下落并平贴拍地停稳。
+    // 笔记本掉落物理。
     P.stepBody(item, dt, {
       grav: 185,
       airDrag: 0.90,

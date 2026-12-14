@@ -1,4 +1,4 @@
-// 房间环境光与贴图着色模块。
+// 环境光与贴图着色模块。
 (() => {
   const AMB_LIT = {
     day:   [1.04, 1.03, 1.02],
@@ -21,7 +21,7 @@
     return { amb: open.map((v) => v * cm), ambOpen: open };
   }
 
-  // 采样单点环境光与局部暖光强度。
+  // 采样单点光照强度。
   function at(x, y) {
     const R = Nest.room;
     const { a, b, k } = R.blend;
@@ -74,11 +74,11 @@
     return o;
   }
 
-  // 狐狸像素级干净着色与描边调和。
+  // 狐狸着色与描边调和。
   function litFox(im, x, y, strength) {
     const { warm, m } = at(x, y);
     const dark = Nest.room.darkness();
-    // 夜间微抬暖红以保持毛色温润。
+    // 夜间微抬暖红。
     const mr = Math.min(1.06, 1 + (m[0] - 1) * strength * 0.86 + dark * 0.04);
     const mg = Math.min(1.05, 1 + (m[1] - 1) * strength * 0.92 + dark * 0.01);
     const mb = Math.min(1.04, 1 + (m[2] - 1) * strength * 0.96);
@@ -95,14 +95,14 @@
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
       let r = d[i], g = d[i + 1], b = d[i + 2];
-      // 保持眼睛与鼻尖深邃清晰。
+      // 保持眼鼻深邃清晰。
       if (r === 28 && g === 28 && b === 40) {
         d[i] = clamp255(r * (0.75 + 0.25 * mr));
         d[i + 1] = clamp255(g * (0.75 + 0.25 * mg));
         d[i + 2] = clamp255(b * (0.78 + 0.22 * mb));
         continue;
       }
-      // 随昼夜柔调外描边暖栗色相。
+      // 随昼夜微调暖棕描边。
       if (r === 90 && g === 42 && b === 18) {
         const wOut = warm * 0.30;
         const nightShift = dark * Math.max(0, 1 - warm * 1.15);
@@ -114,7 +114,7 @@
         d[i + 2] = clamp255(b);
         continue;
       }
-      // 按明度柔和提亮毛色与围巾。
+      // 按明度柔和提亮毛色。
       if (wGlow > 0.005) {
         const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
         const k = wGlow * (0.45 + 0.55 * lum);
@@ -178,7 +178,7 @@
     return `rgb(${Math.min(255, Math.round(r * mr))},${Math.min(255, Math.round(g * mg))},${Math.min(255, Math.round(b * mb))})`;
   }
 
-  // 随昼夜渐变的暖棕地面投影色。
+  // 随昼夜渐变的投影色。
   function shadowColor(alpha) {
     const dark = Nest.room.darkness();
     const r = Math.round(62 - 34 * dark);
@@ -187,7 +187,7 @@
     return `rgba(${r},${g},${b},${alpha})`;
   }
 
-  // 采样狐狸受光侧清透暖金毛边反光。
+  // 采样受光侧暖金毛边。
   function rimAt(x, y) {
     const R = Nest.room;
     const dark = R.darkness();

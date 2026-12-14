@@ -1,4 +1,4 @@
-// 围巾换色缓存与每日搭配存档模块。
+// 围巾换色与搭配存档模块。
 (() => {
   const ORDER = ['plum', 'oat', 'red', 'blue'];
   const POS = { x: 16, y: 77 };
@@ -43,7 +43,7 @@
   const save = () => store.save({ fox: scarf.fox, stump: scarf.stump, day: scarf.day });
   save();
 
-  // 狐狸贴图围巾像素换色缓存。
+  // 围巾像素换色缓存。
   const cache = new Map();
   function recolor(im, key = scarf.fox) {
     if (!key || !STYLES[key]) return im;
@@ -72,7 +72,7 @@
     return cv;
   }
 
-  // 交换狐狸与树洞里的围巾。
+  // 交换狐狸与树洞围巾。
   function swap() {
     const prev = scarf.fox;
     scarf.fox = scarf.stump;
@@ -82,7 +82,7 @@
     Nest.emit('scarfSwapped', scarf.fox, scarf.stump);
   }
 
-  // 点击树洞围巾切换备用款。
+  // 切换树洞备用围巾。
   function cycleStump() {
     const rest = ORDER.filter((k) => k !== scarf.fox);
     const idx = rest.indexOf(scarf.stump);

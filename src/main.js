@@ -1,4 +1,4 @@
-// 场景装配事件连接与主帧循环入口。
+// 场景装配与主循环入口。
 (() => {
   const params = new URLSearchParams(location.search);
   Nest.minutes = () => {

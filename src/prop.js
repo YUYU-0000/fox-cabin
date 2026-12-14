@@ -1,4 +1,4 @@
-// 小物件物理底座与阴影绘制模块。
+// 小物件物理与投影模块。
 (() => {
   const { clamp } = Nest;
   const B = () => Nest.room.BOUNDS;
@@ -68,11 +68,6 @@
       if (cx >= s.x0 && cx <= s.x1 && beforeBottom <= s.top + 3.5 && it.bottom() >= s.top) return s;
     }
     return null;
-  }
-
-  function catchSurface(it, beforeBottom) {
-    const s = findSurface(it, beforeBottom);
-    return s ? s.top : null;
   }
 
   function surfaceYAt(cx, bottomY, includeHidden = true) {
@@ -177,7 +172,7 @@
     Nest.light.draw(ctx, im, Math.round(it.x + it.ox), Math.round(it.y + it.oy - (it.hop > 0.04 ? 1 : 0)));
   }
 
-  // 更新小物件按材质区分的下落与台面承接物理。
+  // 物件物理步进。
   function stepBody(it, dt, opts = {}) {
     const {
       grav = 300,
@@ -264,7 +259,7 @@
     }
   }
 
-  // 查找物件正下方最近台面或地面高度。
+  // 查找正下方台面高度。
   function shadowFloorAt(cx, bottomY, hw = 0) {
     const b = B();
     let best = null;
@@ -280,7 +275,7 @@
     };
   }
 
-  // 计算物件投影位置与窗帘前后关系。
+  // 计算物件投影参数。
   function shadowSpec(it, onFloor) {
     const cx = it.x + it.w / 2;
     if (onFloor) {
@@ -302,7 +297,7 @@
     };
   }
 
-  // 生成独立的投影绘制项。
+  // 生成投影绘制项。
   function shadowDrawable(it, width, onFloor) {
     const s = shadowSpec(it, onFloor);
     return {
@@ -313,9 +308,9 @@
   }
 
   Nest.prop = {
-    create, still, follow, relax, onRugX, surfaces, findSurface, catchSurface, surfaceYAt,
+    create, still, follow, relax, onRugX, surfaces, surfaceYAt,
     onWinSill, behindClosedCurtain,
-    floorMinAt, floorAt, clampSaved, drop, bounceWalls, layerY, handle, drawShadow,
+    floorMinAt, floorAt, clampSaved, drop, layerY, handle, drawShadow,
     drawSprite, stepBody, shadowFloorAt, shadowDrawable,
   };
 })();

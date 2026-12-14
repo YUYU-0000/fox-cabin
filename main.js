@@ -1,4 +1,4 @@
-// Electron 主进程窗口与自动更新模块。
+// Electron 主进程与自动更新模块。
 const { app, BrowserWindow, ipcMain, screen, powerMonitor, clipboard } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
@@ -14,7 +14,7 @@ const H = 216 + 8;
 
 let win = null;
 
-// 窗口位置与置顶偏好。
+// 窗口位置偏好。
 const prefsFile = () => path.join(app.getPath('userData'), 'window.json');
 function loadPrefs() {
   try { return JSON.parse(fs.readFileSync(prefsFile(), 'utf8')); } catch { return {}; }
@@ -23,7 +23,7 @@ function savePrefs(patch) {
   try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...loadPrefs(), ...patch })); } catch {}
 }
 
-// 屏幕范围与默认右下角位置。
+// 屏幕范围与默认位置。
 function corner() {
   const { workArea: a } = screen.getPrimaryDisplay();
   return { x: a.x + a.width - W - 24, y: a.y + a.height - H - 24 };
@@ -98,7 +98,7 @@ function createWindow() {
 }
 ipcMain.on('app:ready', () => reveal(true));
 
-// 休眠恢复与显示器变动监听。
+// 休眠与显示器监听。
 function watchScreen() {
   const later = () => setTimeout(() => reveal(false), 1000);
   powerMonitor.on('resume', later);
@@ -158,7 +158,7 @@ ipcMain.handle('app:toggleAutoStart', () => {
   return on;
 });
 
-// 基于 GitHub Releases 的自动更新控制。
+// GitHub 自动更新控制。
 autoUpdater.autoDownload = true;
 autoUpdater.autoInstallOnAppQuit = true;
 
@@ -202,7 +202,7 @@ ipcMain.handle('app:update', () => {
   });
 });
 
-// 单实例启动与生命周期管理。
+// 单实例与生命周期。
 if (app.requestSingleInstanceLock()) {
   app.on('second-instance', () => { if (win) { reveal(true); win.focus(); } });
   app.on('window-all-closed', () => app.quit());

@@ -1,4 +1,4 @@
-// 散落曲奇物理防堆叠与投喂交互模块。
+// 散落曲奇物理与投喂模块。
 (() => {
   const { clamp, rnd } = Nest;
   const P = Nest.prop;
@@ -34,19 +34,19 @@
     return c;
   }
 
-  // 检测落点是否已有静止曲奇重叠。
+  // 检测落点曲奇重叠。
   function findOverlap(c, tx, ty) {
     return floor.find((o) => o !== c && o.rest && !o.fading
       && Math.abs(o.x - tx) < 3.4 && Math.abs(o.y - ty) < 2.2) || null;
   }
 
-  // 检测下落途中首次碰到的下方静止曲奇。
+  // 检测下落碰撞曲奇。
   function findHit(c) {
     return floor.find((o) => o !== c && o.rest && !o.fading
       && Math.abs(o.x - c.x) < 3.4 && c.y >= o.y - 2.4 && c.y <= o.y + 1.4) || null;
   }
 
-  // 寻找同一台面或地板上最近的空位。
+  // 寻找同层最近空位。
   function findFreeX(c, tx, ty, minX, maxX) {
     for (let step = 1; step <= 8; step++) {
       for (const dir of [1, -1]) {
@@ -57,7 +57,7 @@
     return clamp(tx, minX, maxX);
   }
 
-  // 选择空间更宽裕的一侧作为弹开方向。
+  // 选择空旷一侧弹开。
   function pickDeflectDir(c, o, minX, maxX) {
     if (Math.abs(c.x - o.x) >= 0.4) {
       const d = Math.sign(c.x - o.x);
@@ -83,7 +83,7 @@
     return c;
   }
 
-  // 恢复存档曲奇并分离旧存档中的重叠坐标。
+  // 恢复存档曲奇。
   function loadSaved(savedFloor) {
     for (const entry of (Array.isArray(savedFloor) ? savedFloor : []).slice(-MAX_FLOOR)) {
       if (!Array.isArray(entry) || !Number.isFinite(+entry[0]) || !Number.isFinite(+entry[1])) continue;
@@ -229,7 +229,7 @@
           P.follow(c, hand.x, hand.y, dt);
           c.x = hand.x;
           c.y = hand.y;
-          // 拖至小幽灵身体任意部位直接喂食。
+          // 触碰小幽灵直接喂食。
           if (G && G.hitsBody && G.hitsBody(c.x, c.y) && G.feedCookie(c.x, c.y)) {
             floor.splice(i, 1);
             hand.holding = null;
@@ -266,7 +266,7 @@
       const floorTarget = Math.min(B.floorMax - 1, P.floorAt(c.x, c.at, 1.5));
       const targetY = surf != null ? surf.top - 1 : (onRug ? RUG.y - 1 : floorTarget);
 
-      // 下落碰到另一块曲奇立即侧向弹开。
+      // 碰撞下方曲奇侧向弹开。
       if (c.vy > 0) {
         const hitCookie = findHit(c);
         if (hitCookie && (c.nudges || 0) < 3) {

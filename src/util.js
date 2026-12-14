@@ -1,4 +1,4 @@
-// 随机缓动混入存档与定时器基础工具。
+// 基础工具与定时器模块。
 (() => {
   Nest.rnd = (a, b) => a + Math.random() * (b - a);
   Nest.clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

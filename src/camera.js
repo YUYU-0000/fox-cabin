@@ -1,4 +1,4 @@
-// 照相机快门闪光与相片交互模块。
+// 照相机交互模块。
 (() => {
   const { clamp, easeOut } = Nest;
   const P = Nest.prop;
@@ -21,7 +21,7 @@
   const onFloor = () => item.state === 'rest' && item.bottom() >= B.floorMin - 2;
   const ready = () => onFloor() && flashT <= 0;
 
-  // 快门拍照并触发像素闪光与相片弹出。
+  // 快门闪光与出片。
   function snap(by = 'user') {
     if (item.state !== 'rest' || flashT > 0.08) return false;
     item.hop = 0.12;
@@ -47,7 +47,7 @@
       photo.t += dt;
       if (photo.t >= photo.dur) photo = null;
     }
-    // 金属照相机沉重坠落并短促硬磕一下停稳。
+    // 照相机掉落物理。
     P.stepBody(item, dt, {
       grav: 405,
       airDrag: 0.12,
@@ -72,7 +72,7 @@
     const x = Math.round(item.x + item.ox);
     const y = Math.round(item.y + item.oy - (item.hop > 0.04 ? 1 : 0));
 
-    // 快门像素星芒闪光贴图。
+    // 快门闪光贴图。
     if (flashT > 0) {
       const p = flashT / 0.24;
       const flashIm = Nest.img[p > 0.45 ? 'cam_flash_0' : 'cam_flash_1'];
@@ -81,7 +81,7 @@
       ctx.globalAlpha = 1;
     }
 
-    // 顶部出片口相片滑出动画。
+    // 相片滑出动画。
     if (photo) {
       const { t, dur } = photo;
       const slide = easeOut(Math.min(1, t / 0.36));

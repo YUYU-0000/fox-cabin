@@ -1,4 +1,4 @@
-// 圣诞树礼盒彩蛋与小幽灵进食模块。
+// 礼盒彩蛋与小幽灵模块。
 (() => {
   const BOXES = [
     { x: 84,  y: 56, w: 8, h: 7 },
@@ -108,7 +108,7 @@
     e.eat = { t: 0, crumb1: false, crumb2: false, star: false };
   }
 
-  // 投喂小幽灵并在连续喂食时自动排队播放。
+  // 投喂小幽灵。
   function feedCookie(x, y) {
     const g = ghostTarget();
     if (!g || !canFeed(x, y)) return false;
@@ -120,7 +120,7 @@
     return true;
   }
 
-  // 关闭礼盒并在狐狸收盒时避让正在进食的小幽灵。
+  // 关闭礼盒。
   function close(boxIdx, byFox = false) {
     for (const e of entries) {
       if (e.phase === 'close' || (boxIdx != null && e.boxIdx !== boxIdx)) continue;
@@ -251,7 +251,7 @@
       const vis = Math.min(1, (p - 0.15) / 0.85);
       const alpha = vis * (kind === 'ghost' ? 0.92 : 1);
       const strength = SELF_LIT.includes(kind) ? 0.30 : (kind === 'ghost' ? 0.80 : 1);
-      // 裁切在盒口上沿防止彩蛋穿出礼盒正面。
+      // 裁切盒口上沿。
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, 120, box.y + 1);

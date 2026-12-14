@@ -132,7 +132,7 @@
       return this.look('sit_0');
     }
 
-    // 睡眠优先的随机注意与连点分组判定。
+    // 睡眠优先的注意判定。
     notice(key, chance, hitCool = null, missCool = null) {
       if (this.sleepBusy()) return false;
       const now = Nest.clock;
@@ -152,7 +152,7 @@
       return active;
     }
 
-    // 离开高处或树洞回到地板。
+    // 离开高处回到地板。
     ensureFloor(then) {
       if (!this.onHighSpot()) return then();
       if (this.y < 52) {
@@ -398,7 +398,7 @@
       }
     }
 
-    // 识别拎起转圈并触发眩晕。
+    // 转圈眩晕判定。
     updateSpin(dt, hx, hy) {
       if (!this.spinRef) { this.spinRef = { x: hx, y: hy }; return; }
       const dx = hx - this.spinRef.x, dy = hy - this.spinRef.y;
