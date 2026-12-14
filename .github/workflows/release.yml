@@ -39,10 +39,10 @@ jobs:
           VER=$(node -p "require('./package.json').version")
           TAG="v${VER}"
           cat <<'EOF' > release-notes.md
-          ### 下载与安装
+          ### 怎么装
 
-          - **Windows (x64)**：下载下方 `FoxCabin-Setup.exe`，双击运行即可自动安装。
-          - 若系统弹出 SmartScreen 提示，点击「更多信息」→「仍要运行」即可。
+          - 下载下面的 `FoxCabin-Setup.exe`，双击就会自己装好（只有 Windows 版）
+          - 要是弹出蓝色的 Windows 提示，点「更多信息」，再点「仍要运行」
           EOF
 
           for rid in $(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.tag_name == \"${TAG}\") | .id"); do
