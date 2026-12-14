@@ -101,23 +101,29 @@
     return null;
   }
 
+  const CRUMB_SETS = {
+    crumb: ['fx_crumb_0', 'fx_crumb_1', 'fx_crumb_2'],
+    apple: ['fx_apple_0', 'fx_apple_1', 'fx_apple_2'],
+  };
+  const FLUTTER_SETS = {
+    petal:   ['fx_petal_0', 'fx_petal_1', 'fx_petal_2'],
+    feather: ['fx_feather_0', 'fx_feather_1', 'fx_feather_2'],
+    needle:  ['fx_needle_bit_0', 'fx_needle_bit_1', 'fx_needle_bit_2'],
+  };
+  const SPARK_SPRITES = ['fx_spark_0', 'fx_spark_1', 'fx_spark_2'];
+  const FUR_SPRITES = ['fx_fur_0', 'fx_fur_1', 'fx_fur_2'];
+
   function draw(ctx, layer = 'front') {
     for (const p of list) {
       if (p.layer !== layer) continue;
       const a = alphaOf(p);
       if (a <= 0.01) continue;
       const im = spriteOf(p);
-      if (p.loading && !im) continue;
-      if (im) {
-        const dx = Math.round(p.x + (p.dx || 0));
-        const dy = Math.round(p.y + (p.dy || 0));
-        if (p.lit && Nest.light) Nest.light.draw(ctx, im, dx, dy, 1, a);
-        else { ctx.globalAlpha = a; ctx.drawImage(im, dx, dy); }
-      } else if (p.color) {
-        ctx.globalAlpha = a;
-        ctx.fillStyle = p.lit && Nest.light ? Nest.light.tint(p.color, p.x, p.y) : p.color;
-        ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
-      }
+      if (!im) continue;
+      const dx = Math.round(p.x + (p.dx || 0));
+      const dy = Math.round(p.y + (p.dy || 0));
+      if (p.lit && Nest.light) Nest.light.draw(ctx, im, dx, dy, 1, a);
+      else { ctx.globalAlpha = a; ctx.drawImage(im, dx, dy); }
     }
     ctx.globalAlpha = 1;
   }
@@ -130,7 +136,7 @@
     dust(x, y, n = 3) {
       for (let i = 0; i < n; i++) {
         const side = i % 2 ? 1 : -1;
-        add({ x: x + side * (3 + Math.random() * 3.5), y: y - 1, vy: -(3 + Math.random() * 4.5), life: 0.36, color: '#C9A37A', alpha: 0.82, lit: true });
+        add({ x: x + side * (3 + Math.random() * 3.5), y: y - 1, vy: -(3 + Math.random() * 4.5), life: 0.36, sprite: 'fx_dust', alpha: 0.82, lit: true });
       }
     },
     z(a, b, c) { add({ ...posArgs(a, b, c), vy: -4.2, life: 2.2, sway: 0.14, glyph: 'z' }); },
@@ -145,9 +151,9 @@
     starGold(a, b, c) { add({ ...posArgs(a, b, c), vy: -2.4, life: 1.45, sway: 0.05, glyph: 'star_gold', alpha: 0.94 }); },
     note(a, b, c) { add({ ...posArgs(a, b, c), vx: 1.2, vy: -4.0, life: 1.55, sway: 0.14, glyph: 'note' }); },
     sweat(a, b, c) { add({ ...posArgs(a, b, c), vy: 1.8, g: 12, life: 0.95, glyph: 'sweat' }); },
-    tear(a, b, c) { add({ ...posArgs(a, b, c), vy: 3.0, g: 14, life: 0.85, color: '#7AC8F4', alpha: 0.95, lit: true }); },
+    tear(a, b, c) { add({ ...posArgs(a, b, c), vy: 3.0, g: 14, life: 0.85, sprite: 'fx_tear', alpha: 0.95, lit: true }); },
     puff(x, y, face = 1) {
-      add({ x, y, vx: face * 2.5, vy: -2.2, sway: 0.06, life: 0.85, fadeIn: 0.2, color: '#ECF4FC', alpha: 0.60, lit: true });
+      add({ x, y, vx: face * 2.5, vy: -2.2, sway: 0.06, life: 0.85, fadeIn: 0.2, sprite: 'fx_puff', alpha: 0.60, lit: true });
     },
     dizzy(at, dur = 1.6) {
       Nest.fx.clear('groggy');
@@ -183,24 +189,24 @@
     clear(tag) {
       for (let i = list.length - 1; i >= 0; i--) if (list[i].tag === tag) list.splice(i, 1);
     },
-    crumb(x, y, floorY, n = 3, cols = ['#F4C878', '#5A2A12', '#D4883E'], g = 240, life = 0.48) {
+    crumb(x, y, floorY, n = 3, kind = 'crumb', g = 240, life = 0.48) {
+      const set = CRUMB_SETS[kind] || CRUMB_SETS.crumb;
       for (let i = 0; i < n; i++) {
         add({
           x: x + rnd(-1.0, 1.4), y, vx: rnd(-4.5, 4.5), vy: -rnd(4.0, 8.5), g,
-          life, floor: floorY - 1, color: cols[i % cols.length], lit: true,
+          life, floor: floorY - 1, sprite: set[i % set.length], lit: true,
         });
       }
     },
-    droplet(x, y, col = '#965830') {
-      add({ x, y, vx: rnd(-2.0, 2.4), vy: -5.8, g: 48, life: 0.34, color: col, alpha: 0.88, lit: true });
+    droplet(x, y) {
+      add({ x, y, vx: rnd(-2.0, 2.4), vy: -5.8, g: 48, life: 0.34, sprite: 'fx_droplet', alpha: 0.88, lit: true });
     },
     sparkle(x, y, n = 1, layer = 'back', alpha = 0.65) {
-      const cols = ['#FFE680', '#FFF8D6', '#C8E6FF'];
       for (let i = 0; i < n; i++) {
         add({
           x: x + rnd(-2.5, 2.5), y: y + rnd(-2.0, 0.5),
           vx: rnd(-1.6, 1.6), vy: -rnd(2.2, 4.0), sway: 0.06,
-          life: rnd(0.55, 0.85), color: cols[i % 3], alpha, layer,
+          life: rnd(0.55, 0.85), sprite: SPARK_SPRITES[i % 3], alpha, layer,
         });
       }
     },
@@ -212,17 +218,17 @@
       });
     },
     fur(x, y, n = 4) {
-      const cols = ['#F08A3A', '#FFF1DC', '#C86824'];
       for (let i = 0; i < n; i++) {
-        add({ x: x + rnd(-4.5, 4.5), y: y + rnd(-3.0, 2.0), vx: rnd(-7, 7), vy: -rnd(5, 11), g: 12, sway: 0.18, life: rnd(0.95, 1.45), color: cols[i % 3], lit: true });
+        add({ x: x + rnd(-4.5, 4.5), y: y + rnd(-3.0, 2.0), vx: rnd(-7, 7), vy: -rnd(5, 11), g: 12, sway: 0.18, life: rnd(0.95, 1.45), sprite: FUR_SPRITES[i % 3], lit: true });
       }
     },
-    flutter(x, y, cols = ['#B9D4F4', '#FFF1DC', '#F49AA0'], n = 3, layer = 'front', alpha = 0.80) {
+    flutter(x, y, kind = 'petal', n = 3, layer = 'front', alpha = 0.80) {
+      const set = FLUTTER_SETS[kind] || FLUTTER_SETS.petal;
       for (let i = 0; i < n; i++) {
         add({
           x: x + rnd(-3.5, 3.5), y: y + rnd(-3, 1.5),
           vx: rnd(-2.8, 2.8), vy: -rnd(2.6, 5.6), sway: 0.12,
-          life: rnd(0.65, 1.05), color: cols[i % cols.length], alpha, layer, lit: true,
+          life: rnd(0.65, 1.05), sprite: set[i % set.length], alpha, layer, lit: true,
         });
       }
     },
@@ -403,26 +409,19 @@
     ctx.globalAlpha = prev;
   }
 
-  function tint(hex, x, y, strength = 1) {
-    let r = parseInt(hex.slice(1, 3), 16);
-    let g = parseInt(hex.slice(3, 5), 16);
-    let b = parseInt(hex.slice(5, 7), 16);
-    const { warm, m } = at(x, y);
-    const w = warm * 0.48 * strength;
-    r += (255 - r) * w; g += (194 - g) * w; b += (104 - b) * w;
-    const mr = 1 + (m[0] - 1) * strength;
-    const mg = 1 + (m[1] - 1) * strength;
-    const mb = 1 + (m[2] - 1) * strength;
-    return `rgb(${Math.min(255, Math.round(r * mr))},${Math.min(255, Math.round(g * mg))},${Math.min(255, Math.round(b * mb))})`;
-  }
-
-  // 随昼夜渐变的投影色。
-  function shadowColor(alpha) {
+  // 随昼夜渐变的投影贴图。
+  function drawShadow(ctx, x, y, w, alpha) {
     const dark = Nest.room.darkness();
-    const r = Math.round(62 - 34 * dark);
-    const g = Math.round(30 - 14 * dark);
-    const b = Math.round(18 + 18 * dark);
-    return `rgba(${r},${g},${b},${alpha})`;
+    const rx = Math.round(x), ry = Math.round(y), rw = Math.max(1, Math.round(w));
+    if (dark < 0.99) {
+      ctx.globalAlpha = alpha * (1 - dark);
+      ctx.drawImage(Nest.img.shadow_day, rx, ry, rw, 1);
+    }
+    if (dark > 0.01) {
+      ctx.globalAlpha = alpha * dark;
+      ctx.drawImage(Nest.img.shadow_night, rx, ry, rw, 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // 采样受光侧暖金毛边。
@@ -440,7 +439,7 @@
     return { k: Math.max(warmRim, treeRim, ghRim) * envMul, color: dark > 0.35 ? WARM_RIM : DAY_RIM };
   }
 
-  Nest.light = { at, lit, draw, tint, shadowColor, rimAt };
+  Nest.light = { at, lit, draw, drawShadow, rimAt };
 })();
 
 // 精灵缩放与毛边缓存模块。

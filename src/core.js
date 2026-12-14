@@ -36,20 +36,32 @@ window.Nest = {};
   const TOYS = ['book_closed', 'book_open', 'camera', 'polaroid'];
   const SCARVES = ['plum', 'oat', 'red', 'blue'];
   const ROOM_FX = [
-    'tree_star0', 'tree_star1', 'gh_lit', 'curtain_open_mask',
+    'tree_star0', 'tree_star1', 'tree_lights_0', 'tree_lights_1', 'tree_lights_2',
+    'glow_mush', 'glow_gh', 'glow_star',
+    'gh_lit', 'curtain_open_mask',
     'cam_flash_0', 'cam_flash_1',
     'steam_0', 'steam_1', 'steam_2',
     'spore_0', 'spore_1',
     'needle_0', 'needle_1',
+    'shadow_day', 'shadow_night',
   ];
   const FX_ICONS = [
     'fx_heart', 'fx_z', 'fx_exclaim', 'fx_exclaim_red', 'fx_question',
     'fx_dots', 'fx_tilde', 'fx_angry', 'fx_star', 'fx_star_gold',
     'fx_star_pale', 'fx_star_amber', 'fx_note', 'fx_sweat',
     'fx_loading_0', 'fx_loading_1', 'fx_loading_2', 'fx_loading_3',
+    'fx_dust', 'fx_tear', 'fx_puff', 'fx_droplet',
+    'fx_crumb_0', 'fx_crumb_1', 'fx_crumb_2',
+    'fx_apple_0', 'fx_apple_1', 'fx_apple_2',
+    'fx_spark_0', 'fx_spark_1', 'fx_spark_2',
+    'fx_fur_0', 'fx_fur_1', 'fx_fur_2',
+    'fx_petal_0', 'fx_petal_1', 'fx_petal_2',
+    'fx_feather_0', 'fx_feather_1', 'fx_feather_2',
+    'fx_needle_bit_0', 'fx_needle_bit_1', 'fx_needle_bit_2',
   ];
   const SKY_EXTRA = [
     'sky_sun', 'sky_moon', 'sky_stars0', 'sky_stars1', 'sky_bars', 'sky_frost', 'sky_mask', 'sky_meteor',
+    'sky_snow_0', 'sky_snow_1',
     'sky_bird_day_0', 'sky_bird_day_1', 'sky_bird_dusk_0', 'sky_bird_dusk_1',
     'sky_cloud_big_night', 'sky_cloud_small_night',
     'sky_cloud_big_dawn', 'sky_cloud_small_dawn',
@@ -59,7 +71,9 @@ window.Nest = {};
   const FOOD = [
     'cocoa_2', 'cocoa_1', 'cocoa_0',
     'plate_3', 'plate_2', 'plate_1', 'plate_0',
-    'cookie_one', 'cocoa_jug_shell', 'cocoa_jug_fill',
+    'cookie_one',
+    'cocoa_jug_0', 'cocoa_jug_1', 'cocoa_jug_2', 'cocoa_jug_3', 'cocoa_jug_4',
+    'cocoa_stream_0', 'cocoa_stream_1',
   ];
 
   const names = [];

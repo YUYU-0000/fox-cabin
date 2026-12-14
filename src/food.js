@@ -11,16 +11,6 @@
   const hasScoops = () => scoops.length > 0;
   const mugProgress = () => (mugFill && mugFill.t > 0.22 ? easeIO((mugFill.t - 0.22) / 0.78) : 0);
 
-  // 玻璃壶液面缓冲。
-  const jugCv = document.createElement('canvas');
-  jugCv.width = 8; jugCv.height = 6;
-  const jctx = jugCv.getContext('2d');
-
-  // 续杯液面缓冲。
-  const mugCv = document.createElement('canvas');
-  mugCv.width = 5; mugCv.height = 4;
-  const mctx = mugCv.getContext('2d');
-
   function startPlateRefill(plate, onSave) {
     if (plate.cookies >= 3 || plateRefill || plate.state !== 'rest') return false;
     plateRefill = { t: 0, from: plate.cookies, need: 3 - plate.cookies, added: 0 };
@@ -115,18 +105,14 @@
       Nest.prop.drawSprite(ctx, Nest.img[`cocoa_${mug.level}`], mug);
       return;
     }
-    const p = mugProgress();
-    const c0 = [182, 170, 160], c1 = [148, 104, 80], c2 = [100, 52, 26];
     const start = mugFill.fromLevel === 1 ? 0.5 : 0;
-    const prog = start + (1 - start) * p;
-    const rgb = prog < 0.5
-      ? c0.map((v, i) => Math.round(v + (c1[i] - v) * (prog / 0.5)))
-      : c1.map((v, i) => Math.round(v + (c2[i] - v) * ((prog - 0.5) / 0.5)));
-    mctx.clearRect(0, 0, 5, 4);
-    mctx.drawImage(Nest.img.cocoa_0, 0, 0);
-    mctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-    mctx.fillRect(1, 0, 2, 1);
-    Nest.light.draw(ctx, mugCv, Math.round(mug.x + mug.ox), Math.round(mug.y + mug.oy));
+    const prog = start + (1 - start) * mugProgress();
+    const a = prog < 0.5 ? 0 : 1;
+    const b = prog < 0.5 ? 1 : 2;
+    const k = prog < 0.5 ? prog * 2 : (prog - 0.5) * 2;
+    const mx = Math.round(mug.x + mug.ox), my = Math.round(mug.y + mug.oy);
+    Nest.light.draw(ctx, Nest.img[`cocoa_${a}`], mx, my, 1, 1);
+    if (k > 0.02) Nest.light.draw(ctx, Nest.img[`cocoa_${b}`], mx, my, 1, k);
   }
 
   // 绘制补饼干下落。
@@ -163,42 +149,19 @@
       const sOut = Math.max(0, 1 - Math.max(0, lt - 0.90) / 0.12);
       const y0 = jy + 3;
       const y1 = Math.round(lerp(y0, my, sIn));
-      const tick = Math.floor(Nest.clock * 20);
-      ctx.globalAlpha = 0.94 * sOut;
-      for (let sy = y0; sy <= y1; sy++) {
-        const hex = (sy + tick) % 2 === 0 ? '#9A5A32' : '#703C20';
-        ctx.fillStyle = Nest.light.tint(hex, sx, sy);
-        ctx.fillRect(sx, sy, 1, 1);
-      }
-      ctx.globalAlpha = 1;
+      const streamIm = Nest.img[`cocoa_stream_${Math.floor(Nest.clock * 20) % 2}`];
+      const h = Math.max(1, y1 - y0 + 1);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(sx, y0, 1, h);
+      ctx.clip();
+      Nest.light.draw(ctx, streamIm, sx, y0, 1, 0.94 * sOut);
+      ctx.restore();
     }
 
-    // 先画壶身再画液面。
-    jctx.clearRect(0, 0, 8, 6);
-    jctx.globalAlpha = 1;
-    jctx.drawImage(Nest.img.cocoa_jug_shell, 0, 0);
     const remain = Math.max(0, Math.min(1, 1 - prog));
-    if (remain > 0.01) {
-      const fillIm = Nest.img.cocoa_jug_fill;
-      const topF = 5 - 4 * remain;
-      const topY = Math.ceil(topF), frac = topY - topF;
-      if (frac > 0.04 && topY - 1 >= 1 && topY - 1 < 5) {
-        jctx.globalAlpha = frac;
-        jctx.drawImage(fillIm, 0, topY - 1, 8, 1, 0, topY - 1, 8, 1);
-      }
-      if (topY < 5) {
-        const sy = Math.max(1, topY);
-        jctx.globalAlpha = 1;
-        jctx.drawImage(fillIm, 0, sy, 8, 5 - sy, 0, sy, 8, 5 - sy);
-      }
-      jctx.globalAlpha = 1;
-      if (remain > 0.45) {
-        jctx.fillStyle = 'rgba(210,226,238,0.35)';
-        jctx.fillRect(2, 2, 1, 1);
-      }
-    }
-
-    const litJug = Nest.light.lit(jugCv, jx + 4, jy + 3, 1);
+    const jugIm = Nest.img[`cocoa_jug_${Math.round(remain * 4)}`];
+    const litJug = Nest.light.lit(jugIm, jx + 4, jy + 3, 1);
     ctx.save();
     ctx.globalAlpha = pa;
     if (flip) { ctx.translate(jx + 8, jy); ctx.scale(-1, 1); }

@@ -51,13 +51,6 @@
     return { a, b, k };
   }
 
-  const LIGHT_SPOTS = [
-    [99, 18], [103, 21], [96, 24], [104, 27], [93, 31], [100, 29], [107, 34], [97, 35], [91, 41],
-    [103, 38], [109, 41], [95, 46], [101, 45], [88, 52], [105, 48], [112, 50], [93, 53], [99, 54],
-  ];
-  const LIGHT_COLS = ['#FFF2C0', '#FFD878', '#FF9A76', '#FFEAA0', '#FFF6D8'];
-  const twinkle = LIGHT_SPOTS.map(() => ({ val: Nest.rnd(0.45, 1), target: 1, t: Math.random() * 2.4 }));
-
   const inside = (r, x, y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
   const imgName = (time, st) => `room_${time}_${st.treeOn ? 'on' : 'off'}_${st.curt}_${st.mushBright ? 'bright' : 'dim'}`;
   const moveToward = (cur, target, step) => (cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step));
@@ -199,15 +192,6 @@
     room.openK = moveToward(room.openK, room.curt === 'open' ? 1 : 0, dt / CLICK_FADE);
     room.mushK = moveToward(room.mushK, room.mushBright ? 1 : 0, dt / MUSH_FADE);
     room.ghK = moveToward(room.ghK, room.ghOn ? 1 : 0, dt / CLICK_FADE);
-
-    for (const w of twinkle) {
-      w.t -= dt;
-      if (w.t <= 0) {
-        w.target = w.target > 0.65 ? Nest.rnd(0.32, 0.52) : 1;
-        w.t = w.target < 0.65 ? Nest.rnd(0.35, 0.75) : Nest.rnd(0.9, 3.0);
-      }
-      w.val += (w.target - w.val) * Math.min(1, dt * 5);
-    }
   };
 
   room.click = (x, y) => {
@@ -247,11 +231,14 @@
 
     // 圣诞树彩灯与树顶星光。
     if (room.treeK > 0) {
-      LIGHT_SPOTS.forEach(([x, y], i) => {
-        ctx.globalAlpha = room.treeK * twinkle[i].val;
-        ctx.fillStyle = LIGHT_COLS[i % LIGHT_COLS.length];
-        ctx.fillRect(x, y, 1, 1);
-      });
+      const ph = (Nest.clock * 0.85) % 3;
+      const i0 = Math.floor(ph);
+      const i1 = (i0 + 1) % 3;
+      const k = ph - i0;
+      ctx.globalAlpha = room.treeK * (1 - k);
+      ctx.drawImage(Nest.img[`tree_lights_${i0}`], 87, 17);
+      ctx.globalAlpha = room.treeK * k;
+      ctx.drawImage(Nest.img[`tree_lights_${i1}`], 87, 17);
       ctx.globalAlpha = room.treeK * 0.90;
       ctx.drawImage(Nest.img.tree_star0, 99, 9);
       ctx.globalAlpha = room.treeK * ((Math.sin(Nest.clock * 2.2) + 1) * 0.36);
@@ -297,28 +284,16 @@
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     if (room.mushK > 0.01) {
-      const mk = (0.04 + 0.06 * dark + 0.008 * Math.sin(Nest.clock * 1.8)) * room.mushK;
-      const g = ctx.createRadialGradient(37, 77, 1, 37, 77, 26);
-      g.addColorStop(0, `rgba(255,214,120,${mk})`);
-      g.addColorStop(1, 'rgba(255,190,90,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(10, 50, 56, 40);
+      ctx.globalAlpha = (0.04 + 0.06 * dark + 0.008 * Math.sin(Nest.clock * 1.8)) * room.mushK;
+      ctx.drawImage(Nest.img.glow_mush, 10, 50);
     }
     if (gh > 0.01) {
-      const gk = (0.04 + 0.09 * dark + 0.01 * Math.sin(Nest.clock * 2.0)) * room.ghK;
-      const g = ctx.createRadialGradient(60.5, 39.5, 1, 60.5, 39.5, 19);
-      g.addColorStop(0, `rgba(255,212,118,${gk})`);
-      g.addColorStop(1, 'rgba(255,180,80,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(41, 20, 40, 40);
+      ctx.globalAlpha = (0.04 + 0.09 * dark + 0.01 * Math.sin(Nest.clock * 2.0)) * room.ghK;
+      ctx.drawImage(Nest.img.glow_gh, 41, 20);
     }
     if (room.treeK > 0.01) {
-      const tk = (0.04 + 0.085 * dark + 0.012 * Math.sin(Nest.clock * 2.2)) * room.treeK;
-      const sg = ctx.createRadialGradient(101, 11.5, 0.5, 101, 11.5, 7.5);
-      sg.addColorStop(0, `rgba(255,224,132,${tk})`);
-      sg.addColorStop(1, 'rgba(255,196,80,0)');
-      ctx.fillStyle = sg;
-      ctx.fillRect(92, 2, 19, 19);
+      ctx.globalAlpha = (0.04 + 0.085 * dark + 0.012 * Math.sin(Nest.clock * 2.2)) * room.treeK;
+      ctx.drawImage(Nest.img.glow_star, 92, 2);
     }
     ctx.restore();
   };
@@ -329,7 +304,6 @@
 // 孢子与松针氛围模块。
 (() => {
   const { rnd } = Nest;
-  const NEEDLE_COLS = ['#568652', '#3C6E42', '#7AA66A'];
   const timer = { mote: 0.4, needle: rnd(30, 80) };
   const needles = [];
 
@@ -346,7 +320,7 @@
     if (i < 0) return false;
     const p = needlePos(n);
     needles.splice(i, 1);
-    Nest.fx.flutter(p.x, p.y, NEEDLE_COLS, 3, 'back', 0.85);
+    Nest.fx.flutter(p.x, p.y, 'needle', 3, 'back', 0.85);
     return true;
   }
 

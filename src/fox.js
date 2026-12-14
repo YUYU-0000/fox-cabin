@@ -705,15 +705,13 @@
         const p = this.heldPos();
         const ground = this.landFloor();
         const up = Math.max(0, ground - (this.y + 13));
-        ctx.fillStyle = Nest.light.shadowColor(Math.max(0.06, 0.24 - up / 80));
-        ctx.fillRect(Math.round(p.x - this.wig) - 4, Math.round(ground), 8, 1);
+        Nest.light.drawShadow(ctx, Math.round(p.x - this.wig) - 4, ground, 8, Math.max(0.06, 0.24 - up / 80));
         return;
       }
       const ground = this.state === 'fall' ? this.landFloor() : this.floor;
       const up = this.state === 'fall' ? Math.max(0, ground - this.y) : this.liftNow();
-      ctx.fillStyle = Nest.light.shadowColor(Math.max(0.06, 0.25 - up / 80));
       const half = Math.max(3, Math.round(5 - up / 22));
-      ctx.fillRect(Math.round(this.x) - half, Math.round(ground), half * 2, 1);
+      Nest.light.drawShadow(ctx, Math.round(this.x) - half, ground, half * 2, Math.max(0.06, 0.25 - up / 80));
     }
 
     drawBody(ctx) {

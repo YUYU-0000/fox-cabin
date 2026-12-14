@@ -164,8 +164,7 @@
   function drawShadow(ctx, cx, w, gy, lift = 0, baseAlpha = 0.24) {
     const a = Math.max(0.05, baseAlpha - lift / 55);
     const half = Math.max(1, Math.round(w * 0.5 - lift / 30));
-    ctx.fillStyle = Nest.light && Nest.light.shadowColor ? Nest.light.shadowColor(a) : `rgba(0,0,0,${a})`;
-    ctx.fillRect(Math.round(cx) - half, Math.round(gy), half * 2, 1);
+    Nest.light.drawShadow(ctx, Math.round(cx) - half, gy, half * 2, a);
   }
 
   function drawSprite(ctx, im, it) {

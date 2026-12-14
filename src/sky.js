@@ -230,18 +230,15 @@
 
     // 阵雪层。
     if (snow.k > 0.02) {
-      const snowA = (0.82 - 0.14 * Nest.room.darkness()) * snow.k;
+      bctx.globalAlpha = (0.82 - 0.14 * Nest.room.darkness()) * snow.k;
       for (const f of flakes) {
         const fx = Math.round(f.x + Math.sin(f.ph) * 1.1), fy = Math.round(f.y);
         if (fx < 0 || fx >= GW || fy < 0 || fy >= GH) continue;
         if (fx === 14 || fx === 15 || fy === 14 || fy === 15) continue;
-        bctx.fillStyle = `rgba(255,255,255,${snowA})`;
-        bctx.fillRect(fx, fy, 1, 1);
-        if (f.big && fx + 1 < GW && fx + 1 !== 14) {
-          bctx.fillStyle = `rgba(255,255,255,${snowA * 0.45})`;
-          bctx.fillRect(fx + 1, fy, 1, 1);
-        }
+        const wide = f.big && fx + 1 < GW && fx + 1 !== 14;
+        bctx.drawImage(Nest.img[wide ? 'sky_snow_1' : 'sky_snow_0'], fx, fy);
       }
+      bctx.globalAlpha = 1;
     }
 
     // 窗棂与霜花层。
