@@ -25,18 +25,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build and publish Windows installer
+      - name: Build Windows one-click installer
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: npx electron-builder --win nsis --x64 --publish always
+        run: npx electron-builder --win nsis --x64 --publish never
 
-      - name: Set friendly release notes
+      - name: Publish single clean GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           VER=$(node -p "require('./package.json').version")
+          TAG="v${VER}"
           cat <<'EOF' > release-notes.md
           ### 下载安装（只需 2 步）
 
@@ -45,4 +46,14 @@ jobs:
 
           > 如果 Windows 弹出蓝色“已保护你的电脑”提示，点 **更多信息** → **仍要运行** 即可。
           EOF
-          gh release edit "v${VER}" --title "Fox Cabin v${VER}（Windows 一键安装版）" --notes-file release-notes.md
+
+          for rid in $(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.tag_name == \"${TAG}\") | .id"); do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${rid}"
+          done
+
+          gh release create "${TAG}" \
+            dist/FoxCabin-Setup.exe \
+            dist/FoxCabin-Setup.exe.blockmap \
+            dist/latest.yml \
+            --title "Fox Cabin ${TAG}（Windows 一键安装版）" \
+            --notes-file release-notes.md
