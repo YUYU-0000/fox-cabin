@@ -6,8 +6,8 @@
   const MAX_V = 260;
   const HOLD = { x0: 10, x1: 110, y0: 6, y1: 83 };
 
-  Nest.onEdge = (ev) => ev.clientX < EDGE_ZONE || ev.clientY < EDGE_ZONE
-    || ev.clientX > innerWidth - EDGE_ZONE || ev.clientY > innerHeight - EDGE_ZONE;
+  Nest.onEdge = (ev) => !!window.desk && (ev.clientX < EDGE_ZONE || ev.clientY < EDGE_ZONE
+    || ev.clientX > innerWidth - EDGE_ZONE || ev.clientY > innerHeight - EDGE_ZONE);
 
   const sources = [];
   const downHooks = [];
@@ -106,7 +106,7 @@
     if (ev.button !== 0 || Nest.onEdge(ev)) return;
     downId = ev.pointerId;
     hand.down(...toCanvas(ev));
-    cvs.setPointerCapture(ev.pointerId);
+    try { cvs.setPointerCapture(ev.pointerId); } catch {}
   });
   cvs.addEventListener('pointermove', (ev) => hand.move(...toCanvas(ev)));
   cvs.addEventListener('pointerup', (ev) => {
@@ -134,32 +134,48 @@
 // 拖窗口、右键菜单、记录
 (() => {
   const desk = window.desk;
-  if (!desk) return;
+  const stage = document.getElementById('stage');
+  const cvs = document.getElementById('room');
+
+  if (!desk) {
+    document.body.classList.add('web');
+    for (const id of ['mPin', 'mAuto', 'mUpdate', 'mQuit', 'logCopy']) {
+      document.getElementById(id).hidden = true;
+    }
+    const fitStage = () => {
+      const k = Math.min(6, Math.max(1, Math.floor(Math.min((innerWidth - 16) / 120, (innerHeight - 16) / 90))));
+      stage.style.width = `${120 * k + 8}px`;
+      stage.style.height = `${90 * k + 8}px`;
+    };
+    fitStage();
+    window.addEventListener('resize', fitStage);
+  }
 
   // 四条边都能拖
-  const cvs = document.getElementById('room');
-  const onEdge = Nest.onEdge;
-  let draggingWin = false;
-  const releaseWin = () => {
-    if (!draggingWin) return;
-    draggingWin = false;
-    desk.release();
-  };
-  cvs.addEventListener('pointerdown', (ev) => {
-    if (ev.button !== 0 || !onEdge(ev)) return;
-    Nest.hand.cancel();
-    draggingWin = true;
-    cvs.setPointerCapture(ev.pointerId);
-    desk.grab(ev.screenX, ev.screenY);
-  });
-  cvs.addEventListener('pointermove', (ev) => {
-    if (draggingWin) desk.drag(ev.screenX, ev.screenY);
-    else cvs.classList.toggle('edge', onEdge(ev));
-  });
-  cvs.addEventListener('pointerup', releaseWin);
-  cvs.addEventListener('pointercancel', releaseWin);
-  cvs.addEventListener('lostpointercapture', releaseWin);
-  window.addEventListener('blur', releaseWin);
+  if (desk) {
+    const onEdge = Nest.onEdge;
+    let draggingWin = false;
+    const releaseWin = () => {
+      if (!draggingWin) return;
+      draggingWin = false;
+      desk.release();
+    };
+    cvs.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0 || !onEdge(ev)) return;
+      Nest.hand.cancel();
+      draggingWin = true;
+      cvs.setPointerCapture(ev.pointerId);
+      desk.grab(ev.screenX, ev.screenY);
+    });
+    cvs.addEventListener('pointermove', (ev) => {
+      if (draggingWin) desk.drag(ev.screenX, ev.screenY);
+      else cvs.classList.toggle('edge', onEdge(ev));
+    });
+    cvs.addEventListener('pointerup', releaseWin);
+    cvs.addEventListener('pointercancel', releaseWin);
+    cvs.addEventListener('lostpointercapture', releaseWin);
+    window.addEventListener('blur', releaseWin);
+  }
 
   const menu = document.getElementById('menu');
   const mPin = document.getElementById('mPin');
@@ -173,11 +189,16 @@
     Nest.hand.cancel();
     closeLog();
     menu.hidden = false;
+    const sr = stage.getBoundingClientRect();
     const r = menu.getBoundingClientRect();
-    menu.style.left = Math.min(ev.clientX, innerWidth - r.width - 2) + 'px';
-    menu.style.top = Math.min(ev.clientY, innerHeight - r.height - 2) + 'px';
-    mPin.classList.toggle('on', await desk.isPinned());
-    mAuto.classList.toggle('on', await desk.isAutoStart());
+    const x = Nest.clamp(ev.clientX - sr.left, 2, Math.max(2, sr.width - r.width - 8));
+    const y = Nest.clamp(ev.clientY - sr.top, 2, Math.max(2, sr.height - r.height - 8));
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+    if (desk) {
+      mPin.classList.toggle('on', await desk.isPinned());
+      mAuto.classList.toggle('on', await desk.isAutoStart());
+    }
   });
   window.addEventListener('pointerdown', (ev) => {
     if (menu.hidden || menu.contains(ev.target)) return;
@@ -219,12 +240,14 @@
   };
   prev.onclick = () => { page--; showLog(); };
   next.onclick = () => { page++; showLog(); };
-  copy.onclick = async () => {
-    let ok = false;
-    try { ok = await desk.copy(Nest.log.text() || '啥事都没有'); } catch (e) { Nest.log.error(e); }
-    copy.textContent = ok ? '复制好啦' : '没复制上';
-    setTimeout(() => { copy.textContent = '复制'; }, 1200);
-  };
+  if (desk) {
+    copy.onclick = async () => {
+      let ok = false;
+      try { ok = await desk.copy(Nest.log.text() || '啥事都没有'); } catch (e) { Nest.log.error(e); }
+      copy.textContent = ok ? '复制好啦' : '没复制上';
+      setTimeout(() => { copy.textContent = '复制'; }, 1200);
+    };
+  }
   clear.onclick = () => {
     if (clear.textContent !== '再点一下') {
       clear.textContent = '再点一下';
@@ -244,36 +267,38 @@
     closeLog();
   }, true);
 
-  mPin.onclick = async () => mPin.classList.toggle('on', await desk.togglePin());
-  mAuto.onclick = async () => mAuto.classList.toggle('on', await desk.toggleAutoStart());
-  document.getElementById('mQuit').onclick = () => desk.quit();
-  if (desk.onUpdateStatus) {
-    desk.onUpdateStatus((s) => {
-      if (!mUpdate.disabled) return;
-      if (s.state === 'checking') mUpdate.textContent = '检查中';
-      else if (s.state === 'downloading') mUpdate.textContent = `下载 ${s.pct || 0}%`;
-      else if (s.state === 'installing') mUpdate.textContent = '在装啦';
-    });
-  }
-  mUpdate.onclick = async () => {
-    if (mUpdate.disabled) return;
-    mUpdate.disabled = true;
-    mUpdate.textContent = '检查中';
-    const r = await desk.update();
-    if (r.ok) {
-      if (r.latest) {
-        mUpdate.textContent = '已经是最新的啦';
-        setTimeout(() => { mUpdate.textContent = '更新'; mUpdate.disabled = false; }, 2000);
-      } else {
-        mUpdate.textContent = '装好啦，马上重开';
-      }
-      return;
+  if (desk) {
+    mPin.onclick = async () => mPin.classList.toggle('on', await desk.togglePin());
+    mAuto.onclick = async () => mAuto.classList.toggle('on', await desk.toggleAutoStart());
+    document.getElementById('mQuit').onclick = () => desk.quit();
+    if (desk.onUpdateStatus) {
+      desk.onUpdateStatus((s) => {
+        if (!mUpdate.disabled) return;
+        if (s.state === 'checking') mUpdate.textContent = '检查中';
+        else if (s.state === 'downloading') mUpdate.textContent = `下载 ${s.pct || 0}%`;
+        else if (s.state === 'installing') mUpdate.textContent = '在装啦';
+      });
     }
-    note.textContent = `没更新成，${r.msg}，点这里关掉`;
-    note.hidden = false;
-    mUpdate.textContent = '没更上';
-    setTimeout(() => { mUpdate.textContent = '更新'; mUpdate.disabled = false; }, 3000);
-  };
+    mUpdate.onclick = async () => {
+      if (mUpdate.disabled) return;
+      mUpdate.disabled = true;
+      mUpdate.textContent = '检查中';
+      const r = await desk.update();
+      if (r.ok) {
+        if (r.latest) {
+          mUpdate.textContent = '已经是最新的啦';
+          setTimeout(() => { mUpdate.textContent = '更新'; mUpdate.disabled = false; }, 2000);
+        } else {
+          mUpdate.textContent = '装好啦，马上重开';
+        }
+        return;
+      }
+      note.textContent = `没更新成，${r.msg}，点这里关掉`;
+      note.hidden = false;
+      mUpdate.textContent = '没更上';
+      setTimeout(() => { mUpdate.textContent = '更新'; mUpdate.disabled = false; }, 3000);
+    };
+  }
 })();
 
 // 把屋子搭起来，开始一帧一帧动
