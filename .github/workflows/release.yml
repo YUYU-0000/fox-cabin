@@ -39,11 +39,9 @@ jobs:
           VER=$(node -p "require('./package.json').version")
           TAG="v${VER}"
           cat <<'EOF' > release-notes.md
-          ## 怎么装
+          下载下面的 FoxCabin-Setup.exe，双击等它装好就行啦。现在只有windows版的。
 
-          下载下面的 FoxCabin-Setup.exe，双击就会自己装好，现在只有 Windows 版。
-
-          要是弹出蓝色的 Windows 提示，点更多信息，再点仍要运行。
+          如果弹出蓝色的windows提示，点更多信息，再点仍要运行就好。
           EOF
 
           for rid in $(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.tag_name == \"${TAG}\") | .id"); do
