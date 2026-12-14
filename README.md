@@ -1,14 +1,14 @@
 # Fox Cabin
 
+老大好，这是一只住在圣诞小木屋里的小狐狸，可以放在桌面角落陪你摸鱼。现在只有windows版的。
+
 ![小狐狸](media/preview.gif)
 
-不想装的话，可以先在网页里摸摸它 https://tooth-crow.github.io/fox-cabin/
-
-老大好，这是一只住在圣诞小木屋里的小狐狸，可以放在桌面角落陪你摸鱼。现在只有windows版的。
+不想装的话，可以先在网页里摸摸它，https://tooth-crow.github.io/fox-cabin/
 
 ## 怎么装
 
-去 [Releases](https://github.com/YUYU-0000/fox-cabin/releases/latest) 下载 FoxCabin-Setup.exe，双击等它装好就行啦。
+去 [Releases](https://github.com/tooth-crow/fox-cabin/releases/latest) 下载 FoxCabin-Setup.exe，双击等它装好就行啦。
 
 如果弹出蓝色的windows提示，点更多信息，再点仍要运行就好。
 

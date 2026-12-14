@@ -57,7 +57,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "YUYU-0000",
+        "owner": "tooth-crow",
         "repo": "fox-cabin",
         "releaseType": "release"
       }
