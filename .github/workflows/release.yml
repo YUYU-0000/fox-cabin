@@ -25,12 +25,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Windows one-click installer
+      - name: Build Windows installer
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
         run: npx electron-builder --win nsis --x64 --publish never
 
-      - name: Publish single clean GitHub Release
+      - name: Publish GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -39,12 +39,10 @@ jobs:
           VER=$(node -p "require('./package.json').version")
           TAG="v${VER}"
           cat <<'EOF' > release-notes.md
-          ### 下载安装（只需 2 步）
+          ### 下载与安装
 
-          1. 只下载下方 **Assets** 里的 **`FoxCabin-Setup.exe`** 这 **1 个文件**（另外两个文件用于自动更新，无需下载）。
-          2. 双击运行，等待 3 秒即可自动安装并打开小狐狸，桌面自动出现小帐篷图标。
-
-          > 如果 Windows 弹出蓝色“已保护你的电脑”提示，点 **更多信息** → **仍要运行** 即可。
+          - **Windows (x64)**：下载下方 `FoxCabin-Setup.exe`，双击运行即可自动安装。
+          - 若系统弹出 SmartScreen 提示，点击「更多信息」→「仍要运行」即可。
           EOF
 
           for rid in $(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.tag_name == \"${TAG}\") | .id"); do
@@ -55,5 +53,5 @@ jobs:
             dist/FoxCabin-Setup.exe \
             dist/FoxCabin-Setup.exe.blockmap \
             dist/latest.yml \
-            --title "Fox Cabin ${TAG}（Windows 一键安装版）" \
+            --title "Fox Cabin ${TAG}" \
             --notes-file release-notes.md
